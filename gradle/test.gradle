@@ -13,10 +13,10 @@ tasks.withType(Test).configureEach {
         events TestLogEvent.FAILED,
                 TestLogEvent.PASSED,
                 TestLogEvent.SKIPPED
-        exceptionFormat TestExceptionFormat.FULL
-        showExceptions true
-        showCauses true
-        showStackTraces true
+        exceptionFormat = TestExceptionFormat.FULL
+        showExceptions = true
+        showCauses = true
+        showStackTraces = true
 
         // set options for log level DEBUG and INFO
         debug {
@@ -26,16 +26,21 @@ tasks.withType(Test).configureEach {
                     TestLogEvent.SKIPPED,
                     TestLogEvent.STANDARD_ERROR,
                     TestLogEvent.STANDARD_OUT
-            exceptionFormat TestExceptionFormat.FULL
+            exceptionFormat = TestExceptionFormat.FULL
         }
         info.events = debug.events
         info.exceptionFormat = debug.exceptionFormat
+    }
 
-        // define file to store test summary and populate in subsequent methods, if not yet existing
-        File testSummaryFile = layout.buildDirectory.file("reports/tests/test-summary.md").get().asFile
+    // define file to store test summary and populate in subsequent methods, if not yet existing
+    File testSummaryFile = layout.buildDirectory.file("reports/tests/test-summary.md").get().asFile
 
-        beforeSuite { desc ->
+    // beforeSuite/afterTest/afterSuite(Closure) are deprecated in Gradle 9, a TestListener is used instead
+    addTestListener(new TestListener() {
+        @Override
+        void beforeSuite(TestDescriptor desc) {
             if (!desc.parent) { // will match the outermost suite
+                testSummaryFile.parentFile.mkdirs() // the reports folder does not exist yet after 'clean'
                 if (!testSummaryFile.exists() || testSummaryFile.text.contains(retrieveTestType(desc) + ' Report Details')) {
                     // Overwrite file if test results of current test type already exist
                     testSummaryFile.write('\n<details>\n' + '<summary>' + retrieveTestType(desc) + ' Report Details</summary>\n')
@@ -46,11 +51,17 @@ tasks.withType(Test).configureEach {
             }
         }
 
-        afterTest { desc, result ->
+        @Override
+        void beforeTest(TestDescriptor desc) {
+        }
+
+        @Override
+        void afterTest(TestDescriptor desc, TestResult result) {
             testSummaryFile.append("<tr><td>" + desc.className.split("\\.").last() + "</td><td>${desc.displayName}</td><td>" + retrieveResultMarkdownSymbol(result.resultType) + "</td></tr>\n")
         }
 
-        afterSuite { desc, result ->
+        @Override
+        void afterSuite(TestDescriptor desc, TestResult result) {
             if (!desc.parent) { // will match the outermost suite
                 def output = "Results: ${result.resultType} (${result.testCount} tests, ${result.successfulTestCount} passed, ${result.failedTestCount} failed, ${result.skippedTestCount} skipped)"
                 def startItem = '|  ', endItem = '  |'
@@ -64,34 +75,29 @@ tasks.withType(Test).configureEach {
                 testSummaryFile.append '\n\n' + title + '\n' + tableHeader + '\n' + results
             }
         }
-    }
-}
 
-def static retrieveResultMarkdownSymbol(TestResult.ResultType resultType) {
-    switch (resultType) {
-        case TestResult.ResultType.FAILURE:
-            return ":x:"
-            break
-        case TestResult.ResultType.SUCCESS:
-            return ":green_circle:"
-            break
-        case TestResult.ResultType.SKIPPED:
-            return ":warning:"
-            break
-        default:
-            return "UNKNOWN"
-    }
-}
+        private String retrieveResultMarkdownSymbol(TestResult.ResultType resultType) {
+            switch (resultType) {
+                case TestResult.ResultType.FAILURE:
+                    return ":x:"
+                case TestResult.ResultType.SUCCESS:
+                    return ":green_circle:"
+                case TestResult.ResultType.SKIPPED:
+                    return ":warning:"
+                default:
+                    return "UNKNOWN"
+            }
+        }
 
-def static retrieveTestType(TestDescriptor descriptor) {
-    switch (descriptor.getDisplayName()) {
-        case ~/.*:integrationTest.*/:
-            return "Thin Integration Test"
-            break
-        case ~/.*:test.*/:
-            return "Unit Test"
-            break
-        default:
-            return "Test"
-    }
+        private String retrieveTestType(TestDescriptor descriptor) {
+            switch (descriptor.getDisplayName()) {
+                case ~/.*:integrationTest.*/:
+                    return "Thin Integration Test"
+                case ~/.*:test.*/:
+                    return "Unit Test"
+                default:
+                    return "Test"
+            }
+        }
+    })
 }
