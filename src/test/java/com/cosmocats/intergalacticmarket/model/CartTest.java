@@ -14,24 +14,26 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DisplayName("Cart and CartItem")
 class CartTest {
 
-    private static final Category FOOD = new Category(UUID.randomUUID(), "Food");
+    private static final Category FOOD = new Category(UUID.fromString("3f8c1a52-6b1e-4c7a-9d2e-5a4b7c8d9e01"), "Food");
+    private static final UUID STAR_FOOD_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final UUID COMET_TOY_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
+    private static final UUID CART_ID = UUID.fromString("00000000-0000-0000-0000-0000000000c1");
 
-    private final Product starFood = new Product(UUID.randomUUID(), "Star Food", new BigDecimal("10.50"), FOOD);
-    private final Product cometToy = new Product(UUID.randomUUID(), "Comet Toy", new BigDecimal("3.00"), FOOD);
+    private final Product starFood = new Product(STAR_FOOD_ID, "Star Food", new BigDecimal("10.50"), FOOD);
+    private final Product cometToy = new Product(COMET_TOY_ID, "Comet Toy", new BigDecimal("3.00"), FOOD);
 
     @Test
     void shouldBeEmptyWhenCreated() {
-        UUID cartId = UUID.randomUUID();
-        Cart cart = new Cart(cartId);
+        Cart cart = new Cart(CART_ID);
 
-        assertThat(cart.getId()).isEqualTo(cartId);
+        assertThat(cart.getId()).isEqualTo(CART_ID);
         assertThat(cart.getItems()).isEmpty();
         assertThat(cart.total()).isEqualByComparingTo(BigDecimal.ZERO);
     }
 
     @Test
     void shouldIncreaseQuantityWhenSameProductIsAddedAgain() {
-        Cart cart = new Cart(UUID.randomUUID());
+        Cart cart = new Cart(CART_ID);
 
         cart.addItem(starFood, 1);
         cart.addItem(starFood, 2);
@@ -42,7 +44,7 @@ class CartTest {
 
     @Test
     void shouldCalculateTotalOfAllItems() {
-        Cart cart = new Cart(UUID.randomUUID());
+        Cart cart = new Cart(CART_ID);
 
         cart.addItem(starFood, 2);  // 21.00
         cart.addItem(cometToy, 3);  //  9.00
@@ -52,7 +54,7 @@ class CartTest {
 
     @Test
     void shouldRemoveItemByProductId() {
-        Cart cart = new Cart(UUID.randomUUID());
+        Cart cart = new Cart(CART_ID);
         cart.addItem(starFood, 1);
         cart.addItem(cometToy, 1);
 
@@ -63,7 +65,7 @@ class CartTest {
 
     @Test
     void shouldNotExposeInternalItemsForModification() {
-        Cart cart = new Cart(UUID.randomUUID());
+        Cart cart = new Cart(CART_ID);
         cart.addItem(starFood, 1);
 
         assertThatThrownBy(() -> cart.getItems().clear()).isInstanceOf(UnsupportedOperationException.class);

@@ -22,8 +22,8 @@ import static org.mockito.Mockito.when;
 @DisplayName("CategoryServiceImpl unit tests")
 class CategoryServiceImplTest {
 
-    private static final Category FOOD = new Category(UUID.randomUUID(), "Food");
-    private static final Category TOYS = new Category(UUID.randomUUID(), "Toys");
+    private static final Category FOOD = new Category(UUID.fromString("3f8c1a52-6b1e-4c7a-9d2e-5a4b7c8d9e01"), "Food");
+    private static final Category TOYS = new Category(UUID.fromString("a1d4e6f8-2b3c-4d5e-8f90-1a2b3c4d5e02"), "Toys");
 
     @Mock
     private CategoryRepository categoryRepository;
@@ -47,7 +47,7 @@ class CategoryServiceImplTest {
 
     @Test
     void shouldThrowCategoryNotFoundWhenCategoryDoesNotExist() {
-        UUID missingId = UUID.randomUUID();
+        UUID missingId = UUID.fromString("00000000-0000-0000-0000-00000000dead");
         when(categoryRepository.findById(missingId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> categoryService.getCategoryById(missingId))

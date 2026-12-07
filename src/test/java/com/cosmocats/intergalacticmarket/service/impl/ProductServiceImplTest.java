@@ -37,6 +37,7 @@ class ProductServiceImplTest {
     private static final UUID FIRST_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID SECOND_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
     private static final UUID THIRD_ID = UUID.fromString("00000000-0000-0000-0000-000000000003");
+    private static final UUID MISSING_CATEGORY_ID = UUID.fromString("00000000-0000-0000-0000-00000000dead");
 
     @Mock
     private ProductRepository productRepository;
@@ -150,10 +151,9 @@ class ProductServiceImplTest {
 
     @Test
     void shouldNotSaveProductWhenCategoryDoesNotExist() {
-        UUID missingCategoryId = UUID.randomUUID();
-        when(categoryService.getCategoryById(missingCategoryId)).thenThrow(new CategoryNotFoundException(missingCategoryId));
+        when(categoryService.getCategoryById(MISSING_CATEGORY_ID)).thenThrow(new CategoryNotFoundException(MISSING_CATEGORY_ID));
 
-        assertThatThrownBy(() -> productService.createProduct(newProductData("Star Food", "10.00"), missingCategoryId))
+        assertThatThrownBy(() -> productService.createProduct(newProductData("Star Food", "10.00"), MISSING_CATEGORY_ID))
                 .isInstanceOf(CategoryNotFoundException.class);
         verifyNoInteractions(productRepository);
     }
@@ -186,10 +186,9 @@ class ProductServiceImplTest {
 
     @Test
     void shouldNotUpdateProductWhenCategoryDoesNotExist() {
-        UUID missingCategoryId = UUID.randomUUID();
-        when(categoryService.getCategoryById(missingCategoryId)).thenThrow(new CategoryNotFoundException(missingCategoryId));
+        when(categoryService.getCategoryById(MISSING_CATEGORY_ID)).thenThrow(new CategoryNotFoundException(MISSING_CATEGORY_ID));
 
-        assertThatThrownBy(() -> productService.updateProduct(FIRST_ID, newProductData("Comet Food", "20.00"), missingCategoryId))
+        assertThatThrownBy(() -> productService.updateProduct(FIRST_ID, newProductData("Comet Food", "20.00"), MISSING_CATEGORY_ID))
                 .isInstanceOf(CategoryNotFoundException.class);
         verify(productRepository, never()).update(any(), any());
     }

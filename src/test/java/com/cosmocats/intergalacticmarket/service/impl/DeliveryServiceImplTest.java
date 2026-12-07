@@ -27,9 +27,9 @@ import static org.mockito.Mockito.when;
 @DisplayName("DeliveryServiceImpl unit tests")
 class DeliveryServiceImplTest {
 
-    private static final UUID PRODUCT_ID = UUID.randomUUID();
+    private static final UUID PRODUCT_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final Product STAR_FOOD =
-            new Product(PRODUCT_ID, "Star Food", new BigDecimal("15.99"), new Category(UUID.randomUUID(), "Food"));
+            new Product(PRODUCT_ID, "Star Food", new BigDecimal("15.99"), new Category(UUID.fromString("3f8c1a52-6b1e-4c7a-9d2e-5a4b7c8d9e01"), "Food"));
 
     @Mock
     private ProductService productService;
