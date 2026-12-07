@@ -1,5 +1,9 @@
 package com.cosmocats.intergalacticmarket.controller;
 
+import com.cosmocats.intergalacticmarket.model.Category;
+import com.cosmocats.intergalacticmarket.model.Product;
+import com.cosmocats.intergalacticmarket.repository.CategoryRepository;
+import com.cosmocats.intergalacticmarket.repository.ProductRepository;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.http.Fault;
@@ -18,6 +22,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -44,7 +49,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class DeliveryApiIT {
 
     private static final String DELIVERY_URL = "/api/v1/products/{id}/delivery";
-    private static final String SEEDED_PRODUCT_ID = "7c9e6679-7425-40de-944b-e07fc1f90ae7"; // Cosmic Star Treats, 15.99
+    private static final UUID FOOD_ID = UUID.fromString("3f8c1a52-6b1e-4c7a-9d2e-5a4b7c8d9e01"); // seeded category
+    private static final UUID PRODUCT_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final UUID UNKNOWN_PRODUCT_ID = UUID.fromString("00000000-0000-0000-0000-00000000dead");
     private static final String MARS_TARIFF_URL = "/api/v1/tariffs/MARS";
 
     @RegisterExtension
@@ -60,6 +67,20 @@ class DeliveryApiIT {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private ProductRepository productRepository;
+
+    @Autowired
+    private CategoryRepository categoryRepository;
+
+    /** Every test works with its own product (15.99), independent of the seeded catalog and of other test classes. */
+    @BeforeEach
+    void prepareProduct() {
+        productRepository.findAll().forEach(product -> productRepository.deleteById(product.getId()));
+        Category food = categoryRepository.findById(FOOD_ID).orElseThrow();
+        productRepository.save(new Product(PRODUCT_ID, "Cosmic Star Treats", new BigDecimal("15.99"), food));
+    }
 
     /** The first request to a freshly started WireMock server is slow, so it is made here and not inside a test. */
     @BeforeEach
@@ -80,9 +101,9 @@ class DeliveryApiIT {
                         {"planet": "MARS", "cost": 12.50, "days": 3}
                         """)));
 
-        mockMvc.perform(get(DELIVERY_URL, SEEDED_PRODUCT_ID).param("planet", "MARS"))
+        mockMvc.perform(get(DELIVERY_URL, PRODUCT_ID).param("planet", "MARS"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.productId").value(SEEDED_PRODUCT_ID))
+                .andExpect(jsonPath("$.productId").value(PRODUCT_ID.toString()))
                 .andExpect(jsonPath("$.planet").value("MARS"))
                 .andExpect(jsonPath("$.deliveryCost").value(12.5))
                 .andExpect(jsonPath("$.deliveryDays").value(3))
@@ -97,7 +118,7 @@ class DeliveryApiIT {
     void shouldReturn400WhenPlanetIsNotServed() throws Exception {
         deliveryServiceStub.stubFor(WireMock.get(urlEqualTo("/api/v1/tariffs/PLUTO")).willReturn(notFound()));
 
-        mockMvc.perform(get(DELIVERY_URL, SEEDED_PRODUCT_ID).param("planet", "PLUTO"))
+        mockMvc.perform(get(DELIVERY_URL, PRODUCT_ID).param("planet", "PLUTO"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Planet not served"));
     }
@@ -120,7 +141,7 @@ class DeliveryApiIT {
     void shouldReturn503WhenDeliveryServiceIsUnavailable(String scenario, ResponseDefinitionBuilder response) throws Exception {
         deliveryServiceStub.stubFor(WireMock.get(urlEqualTo(MARS_TARIFF_URL)).willReturn(response));
 
-        mockMvc.perform(get(DELIVERY_URL, SEEDED_PRODUCT_ID).param("planet", "MARS"))
+        mockMvc.perform(get(DELIVERY_URL, PRODUCT_ID).param("planet", "MARS"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.title").value("Delivery service unavailable"));
     }
@@ -144,7 +165,7 @@ class DeliveryApiIT {
     void shouldReturn502WhenDeliveryServiceAnswerIsUnusable(String scenario, ResponseDefinitionBuilder response) throws Exception {
         deliveryServiceStub.stubFor(WireMock.get(urlEqualTo(MARS_TARIFF_URL)).willReturn(response));
 
-        mockMvc.perform(get(DELIVERY_URL, SEEDED_PRODUCT_ID).param("planet", "MARS"))
+        mockMvc.perform(get(DELIVERY_URL, PRODUCT_ID).param("planet", "MARS"))
                 .andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.title").value("Invalid response from delivery service"));
     }
@@ -153,7 +174,7 @@ class DeliveryApiIT {
 
     @Test
     void shouldNotCallDeliveryServiceWhenPlanetFormatIsInvalid() throws Exception {
-        mockMvc.perform(get(DELIVERY_URL, SEEDED_PRODUCT_ID).param("planet", "mars"))
+        mockMvc.perform(get(DELIVERY_URL, PRODUCT_ID).param("planet", "mars"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Validation failed"));
 
@@ -162,7 +183,7 @@ class DeliveryApiIT {
 
     @Test
     void shouldNotCallDeliveryServiceWhenProductDoesNotExist() throws Exception {
-        mockMvc.perform(get(DELIVERY_URL, UUID.randomUUID()).param("planet", "MARS"))
+        mockMvc.perform(get(DELIVERY_URL, UNKNOWN_PRODUCT_ID).param("planet", "MARS"))
                 .andExpect(status().isNotFound());
 
         deliveryServiceStub.verify(0, anyRequestedFor(anyUrl()));
