@@ -25,6 +25,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final URI VALIDATION_ERROR_TYPE = URI.create("https://intergalactic-market.com/errors/validation");
     private static final URI CATEGORY_NOT_FOUND_TYPE = URI.create("https://intergalactic-market.com/errors/category-not-found");
     private static final URI PRODUCT_NOT_FOUND_TYPE = URI.create("https://intergalactic-market.com/errors/product-not-found");
+    private static final URI PLANET_NOT_SERVED_TYPE = URI.create("https://intergalactic-market.com/errors/planet-not-served");
+    private static final URI DELIVERY_SERVICE_UNAVAILABLE_TYPE = URI.create("https://intergalactic-market.com/errors/delivery-service-unavailable");
+    private static final URI DELIVERY_SERVICE_BAD_RESPONSE_TYPE = URI.create("https://intergalactic-market.com/errors/delivery-service-bad-response");
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
@@ -64,6 +67,34 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
         problem.setType(CATEGORY_NOT_FOUND_TYPE);
         problem.setTitle("Category not found");
+        return problem;
+    }
+
+    @ExceptionHandler(PlanetNotServedException.class)
+    public ProblemDetail handlePlanetNotServed(PlanetNotServedException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problem.setType(PLANET_NOT_SERVED_TYPE);
+        problem.setTitle("Planet not served");
+        return problem;
+    }
+
+    @ExceptionHandler(DeliveryServiceUnavailableException.class)
+    public ProblemDetail handleDeliveryServiceUnavailable(DeliveryServiceUnavailableException ex) {
+        log.warn("Delivery service is unavailable: {}", ex.getMessage());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                "Delivery service is temporarily unavailable, try again later");
+        problem.setType(DELIVERY_SERVICE_UNAVAILABLE_TYPE);
+        problem.setTitle("Delivery service unavailable");
+        return problem;
+    }
+
+    @ExceptionHandler(DeliveryServiceBadResponseException.class)
+    public ProblemDetail handleDeliveryServiceBadResponse(DeliveryServiceBadResponseException ex) {
+        log.error("Delivery service returned an unusable response: {}", ex.getMessage());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY,
+                "Delivery service returned an invalid response");
+        problem.setType(DELIVERY_SERVICE_BAD_RESPONSE_TYPE);
+        problem.setTitle("Invalid response from delivery service");
         return problem;
     }
 

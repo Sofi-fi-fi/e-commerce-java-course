@@ -157,6 +157,45 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /api/v1/products/{id}/delivery:
+    get:
+      tags: [Products]
+      operationId: getDeliveryQuote
+      summary: Get delivery cost of a product to a planet
+      description: The tariff is requested from the external delivery service. Total price = product price + delivery cost.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: planet
+          in: query
+          required: true
+          description: Planet code, 3-20 uppercase letters
+          schema:
+            type: string
+            pattern: '^[A-Z]{3,20}$'
+            example: MARS
+      responses:
+        '200':
+          description: Delivery quote
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryQuoteResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/ProductNotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '502':
+          $ref: '#/components/responses/BadGateway'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
 components:
   responses:
     BadRequest:
@@ -173,6 +212,18 @@ components:
             $ref: '#/components/schemas/ProblemDetail'
     InternalServerError:
       description: Unexpected server error (no internal details are exposed)
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    BadGateway:
+      description: Delivery service answered with something that cannot be used (invalid tariff, not JSON) - retrying will not help
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    ServiceUnavailable:
+      description: Delivery service is down, overloaded (429) or does not answer in time - the request can be retried later
       content:
         application/problem+json:
           schema:
@@ -225,6 +276,32 @@ components:
           format: uuid
         categoryName:
           type: string
+    DeliveryQuoteResponseDto:
+      type: object
+      required:
+        - productId
+        - planet
+        - deliveryCost
+        - deliveryDays
+        - totalPrice
+      properties:
+        productId:
+          type: string
+          format: uuid
+          example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        planet:
+          type: string
+          example: MARS
+        deliveryCost:
+          type: number
+          example: 12.50
+        deliveryDays:
+          type: integer
+          example: 3
+        totalPrice:
+          type: number
+          description: Product price + delivery cost
+          example: 28.49
     CategoryResponseDto:
       type: object
       required:
