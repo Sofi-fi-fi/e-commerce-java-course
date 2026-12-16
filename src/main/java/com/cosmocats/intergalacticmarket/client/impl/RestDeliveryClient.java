@@ -41,7 +41,7 @@ public class RestDeliveryClient implements DeliveryClient {
     public DeliveryTariff getTariffByPlanet(String planet) {
         DeliveryTariffResponse response = requestTariff(planet);
         if (response == null || response.cost() == null || response.cost().signum() < 0
-                || response.days() == null || response.days() < 1) {
+                || response.days() == null || response.days() < 0) {
             throw new DeliveryServiceBadResponseException("Delivery service returned an invalid tariff for " + planet);
         }
         return new DeliveryTariff(planet, response.cost(), response.days());

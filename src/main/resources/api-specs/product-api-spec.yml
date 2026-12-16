@@ -297,6 +297,8 @@ components:
           example: 12.50
         deliveryDays:
           type: integer
+          minimum: 0
+          description: Delivery time in days, 0 means same-day delivery
           example: 3
         totalPrice:
           type: number

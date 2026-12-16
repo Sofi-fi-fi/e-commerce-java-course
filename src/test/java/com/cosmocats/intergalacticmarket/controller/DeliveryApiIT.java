@@ -112,6 +112,18 @@ class DeliveryApiIT {
         deliveryServiceStub.verify(1, getRequestedFor(urlEqualTo(MARS_TARIFF_URL)));
     }
 
+    @Test
+    void shouldAcceptSameDayDelivery() throws Exception {
+        deliveryServiceStub.stubFor(WireMock.get(urlEqualTo(MARS_TARIFF_URL))
+                .willReturn(okJson("""
+                        {"planet": "MARS", "cost": 12.50, "days": 0}
+                        """)));
+
+        mockMvc.perform(get(DELIVERY_URL, PRODUCT_ID).param("planet", "MARS"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deliveryDays").value(0));
+    }
+
     // ---------- planet is not served -> 400 ----------
 
     @Test
@@ -155,7 +167,7 @@ class DeliveryApiIT {
                 Arguments.of("broken JSON", okJson("{\"planet\": \"MARS\", ")),
                 Arguments.of("empty tariff", okJson("{}")),
                 Arguments.of("negative cost", okJson("{\"planet\": \"MARS\", \"cost\": -1, \"days\": 3}")),
-                Arguments.of("zero delivery days", okJson("{\"planet\": \"MARS\", \"cost\": 12.50, \"days\": 0}")),
+                Arguments.of("negative delivery days", okJson("{\"planet\": \"MARS\", \"cost\": 12.50, \"days\": -1}")),
                 Arguments.of("400 Bad Request from the service", aResponse().withStatus(400))
         );
     }
