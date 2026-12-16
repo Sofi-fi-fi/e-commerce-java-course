@@ -55,6 +55,17 @@ class DeliveryServiceImplTest {
     }
 
     @Test
+    void shouldNormaliseMoneyToTwoDecimalPlaces() {
+        when(productService.getProductById(PRODUCT_ID)).thenReturn(STAR_FOOD);
+        when(deliveryClient.getTariffByPlanet("MARS")).thenReturn(new DeliveryTariff("MARS", new BigDecimal("12.5000"), 3));
+
+        DeliveryQuote quote = deliveryService.getDeliveryQuote(PRODUCT_ID, "MARS");
+
+        assertThat(quote.deliveryCost()).isEqualTo(new BigDecimal("12.50"));
+        assertThat(quote.totalPrice()).isEqualTo(new BigDecimal("28.49"));
+    }
+
+    @Test
     void shouldAllowFreeDelivery() {
         when(productService.getProductById(PRODUCT_ID)).thenReturn(STAR_FOOD);
         when(deliveryClient.getTariffByPlanet("MOON")).thenReturn(new DeliveryTariff("MOON", BigDecimal.ZERO, 1));
