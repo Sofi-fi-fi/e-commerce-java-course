@@ -23,13 +23,15 @@ public class RestDeliveryClient implements DeliveryClient {
     private final RestClient restClient;
 
     public RestDeliveryClient(
+            RestClient.Builder restClientBuilder,
             @Value("${application.delivery-service.base-url}") String baseUrl,
             @Value("${application.delivery-service.connect-timeout}") Duration connectTimeout,
             @Value("${application.delivery-service.read-timeout}") Duration readTimeout) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(connectTimeout);
         requestFactory.setReadTimeout(readTimeout);
-        this.restClient = RestClient.builder()
+        // the auto-configured builder keeps Spring Boot defaults (message converters, observability, interceptors)
+        this.restClient = restClientBuilder
                 .baseUrl(baseUrl)
                 .requestFactory(requestFactory)
                 .build();
