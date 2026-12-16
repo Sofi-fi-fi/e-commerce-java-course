@@ -36,9 +36,10 @@ class ProductApiIT {
     private static final String PRODUCTS_URL = "/api/v1/products";
     private static final String PRODUCT_URL = PRODUCTS_URL + "/{id}";
 
-    // seeded categories from InMemoryCategoryRepository
+    // categories re-seeded before every test
     private static final UUID FOOD_ID = UUID.fromString("3f8c1a52-6b1e-4c7a-9d2e-5a4b7c8d9e01");
     private static final UUID TOYS_ID = UUID.fromString("a1d4e6f8-2b3c-4d5e-8f90-1a2b3c4d5e02");
+    private static final UUID FURNITURE_ID = UUID.fromString("c7e9f1a3-4b5d-4e6f-9a0b-2c3d4e5f6a03");
 
     // fixed ids keep failures reproducible
     private static final UUID FIRST_PRODUCT_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
@@ -55,10 +56,17 @@ class ProductApiIT {
     @Autowired
     private CategoryRepository categoryRepository;
 
-    /** The in-memory repository is a singleton in the shared context, so every test starts from an empty catalog. */
+    /**
+     * The in-memory repositories are singletons in the shared context, so the whole fixture is set up explicitly:
+     * every test starts from an empty product catalog and the same three categories.
+     */
     @BeforeEach
-    void clearProducts() {
+    void resetCatalog() {
         productRepository.findAll().forEach(product -> productRepository.deleteById(product.getId()));
+        categoryRepository.findAll().forEach(category -> categoryRepository.deleteById(category.getId()));
+        categoryRepository.save(new Category(FOOD_ID, "Food"));
+        categoryRepository.save(new Category(TOYS_ID, "Toys"));
+        categoryRepository.save(new Category(FURNITURE_ID, "Furniture"));
     }
 
     // ---------- create ----------
@@ -139,7 +147,7 @@ class ProductApiIT {
     }
 
     @Test
-    void shouldReturnSeededCategories() throws Exception {
+    void shouldReturnAllCategories() throws Exception {
         mockMvc.perform(get("/api/v1/categories"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(3)))
