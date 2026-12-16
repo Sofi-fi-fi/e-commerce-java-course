@@ -34,10 +34,5 @@ out/
 ### VS Code ###
 .vscode/
 
-### Gradle wrapper ###
-gradle/wrapper/
-gradlew
-gradlew.bat
-
 ### Logs ###
 *.log

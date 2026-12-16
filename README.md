@@ -1,1 +1,53 @@
 # e-commerce-java-course
+
+REST API of the Cosmo Cats intergalactic market: products, categories, pagination, request validation and delivery cost to planets.
+
+**Stack:** Java 25, Spring Boot 4, Gradle 9 (wrapper included), MapStruct, JUnit, Mockito, WireMock, JaCoCo.
+
+## Running the application
+
+```bash
+./gradlew bootRun          # Linux / macOS
+.\gradlew bootRun          # Windows (PowerShell)
+```
+
+The application starts on `http://localhost:8080`. API specification: `src/main/resources/api-specs/product-api-spec.yml`.
+
+### External delivery service
+
+`GET /api/v1/products/{id}/delivery?planet=MARS` takes the tariff from an external delivery service. Its address and timeouts are set in `application.properties`:
+
+```properties
+application.delivery-service.base-url=http://localhost:8089
+application.delivery-service.connect-timeout=2s
+application.delivery-service.read-timeout=2s
+```
+
+All other endpoints work without this service.
+
+## Tests
+
+| Command | What it runs |
+|---|---|
+| `./gradlew test` | unit tests (all classes except `*IT`); integration tests run automatically before them |
+| `./gradlew integrationTest` | integration tests only (`*IT`) |
+| `./gradlew build` | all tests + coverage report + coverage threshold check |
+
+If Gradle takes test results from the cache (`FROM-CACHE`) and you need to run them again, add `--no-build-cache`.
+
+### Test structure
+
+| Level | Classes | What they check |
+|---|---|---|
+| Unit, services (Mockito, no Spring) | `ProductServiceImplTest`, `CategoryServiceImplTest`, `DeliveryServiceImplTest` | every public service method, happy paths and errors |
+| Unit, domain and validation | `CartTest`, `OrderTest`, `PageResponseDtoTest`, `CosmicWordValidatorTest` | cart and order logic, pagination, cosmic word validator |
+| Controllers (`@WebMvcTest`) | `ProductControllerTest`, `CategoryControllerTest` | HTTP contract and request validation: valid, boundary and invalid cases |
+| Integration (`@SpringBootTest`) | `ProductApiIT`, `DeliveryApiIT` | full path controller → service → repository; the delivery service is replaced by a WireMock stub |
+
+Integration tests are isolated: the in-memory repository is cleared before each test, and test data uses fixed ids.
+
+### Coverage
+
+- JaCoCo HTML report: `build/reports/coverage/index.html`
+- Short test summary: `build/reports/tests/test-summary.md`
+- Minimum line coverage is **80% for every file** (`minimumCoveragePerFile` in `build.gradle`); if any file is below the threshold, `./gradlew build` fails. Only the application main class is excluded.
