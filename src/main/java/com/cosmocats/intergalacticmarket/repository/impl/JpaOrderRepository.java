@@ -4,6 +4,7 @@ import com.cosmocats.intergalacticmarket.mapper.OrderEntityMapper;
 import com.cosmocats.intergalacticmarket.model.Order;
 import com.cosmocats.intergalacticmarket.model.OrderItem;
 import com.cosmocats.intergalacticmarket.model.OrderStatus;
+import com.cosmocats.intergalacticmarket.model.PopularProduct;
 import com.cosmocats.intergalacticmarket.repository.OrderRepository;
 import com.cosmocats.intergalacticmarket.repository.entity.OrderEntity;
 import com.cosmocats.intergalacticmarket.repository.entity.ProductEntity;
@@ -12,6 +13,7 @@ import com.cosmocats.intergalacticmarket.repository.jpa.OrderJpaRepository;
 import com.cosmocats.intergalacticmarket.repository.jpa.ProductJpaRepository;
 import jakarta.persistence.EntityManager;
 import org.hibernate.KeyType;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -74,6 +76,13 @@ public class JpaOrderRepository implements OrderRepository {
             orderItemJpaRepository.deleteAll(orderEntity.getItems());
             orderJpaRepository.delete(orderEntity);
         });
+    }
+
+    @Override
+    public List<PopularProduct> findPopularProducts(OrderStatus excludedStatus, int limit) {
+        return orderJpaRepository.findPopularProducts(excludedStatus, Limit.of(limit)).stream()
+                .map(orderEntityMapper::toPopularProduct)
+                .toList();
     }
 
     private Optional<OrderEntity> findByNaturalId(UUID id) {
