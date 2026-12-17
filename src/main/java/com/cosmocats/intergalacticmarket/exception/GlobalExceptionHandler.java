@@ -1,7 +1,9 @@
 package com.cosmocats.intergalacticmarket.exception;
 
+import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -16,6 +18,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -25,9 +28,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static final URI VALIDATION_ERROR_TYPE = URI.create("https://intergalactic-market.com/errors/validation");
     private static final URI CATEGORY_NOT_FOUND_TYPE = URI.create("https://intergalactic-market.com/errors/category-not-found");
     private static final URI PRODUCT_NOT_FOUND_TYPE = URI.create("https://intergalactic-market.com/errors/product-not-found");
+    private static final URI ORDER_NOT_FOUND_TYPE = URI.create("https://intergalactic-market.com/errors/order-not-found");
+    private static final URI ORDERED_PRODUCT_NOT_FOUND_TYPE = URI.create("https://intergalactic-market.com/errors/ordered-product-not-found");
+    private static final URI CONFLICT_TYPE = URI.create("https://intergalactic-market.com/errors/conflict");
     private static final URI PLANET_NOT_SERVED_TYPE = URI.create("https://intergalactic-market.com/errors/planet-not-served");
     private static final URI DELIVERY_SERVICE_UNAVAILABLE_TYPE = URI.create("https://intergalactic-market.com/errors/delivery-service-unavailable");
     private static final URI DELIVERY_SERVICE_BAD_RESPONSE_TYPE = URI.create("https://intergalactic-market.com/errors/delivery-service-bad-response");
+
+    private static final Map<String, String> CONFLICT_DETAILS = Map.of(
+            "uq_product_category_name", "Product with this name already exists in the category",
+            "fk_order_item_product", "Product is used in orders or no longer exists");
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
@@ -68,6 +78,36 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         problem.setType(CATEGORY_NOT_FOUND_TYPE);
         problem.setTitle("Category not found");
         return problem;
+    }
+
+    @ExceptionHandler(OrderNotFoundException.class)
+    public ProblemDetail handleOrderNotFound(OrderNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problem.setType(ORDER_NOT_FOUND_TYPE);
+        problem.setTitle("Order not found");
+        return problem;
+    }
+
+    @ExceptionHandler(OrderedProductNotFoundException.class)
+    public ProblemDetail handleOrderedProductNotFound(OrderedProductNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+        problem.setType(ORDERED_PRODUCT_NOT_FOUND_TYPE);
+        problem.setTitle("Ordered product not found");
+        return problem;
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        if (ex.getCause() instanceof ConstraintViolationException violation
+                && violation.getConstraintName() != null
+                && CONFLICT_DETAILS.containsKey(violation.getConstraintName())) {
+            ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                    HttpStatus.CONFLICT, CONFLICT_DETAILS.get(violation.getConstraintName()));
+            problem.setType(CONFLICT_TYPE);
+            problem.setTitle("Data conflict");
+            return problem;
+        }
+        return handleUnexpected(ex);
     }
 
     @ExceptionHandler(PlanetNotServedException.class)

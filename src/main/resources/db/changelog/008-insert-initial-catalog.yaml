@@ -1,0 +1,108 @@
+databaseChangeLog:
+  - changeSet:
+      id: 008-insert-categories
+      author: sofi-fi-fi
+      changes:
+        - insert:
+            tableName: category
+            columns:
+              - column:
+                  name: id
+                  valueComputed: nextval('category_seq')
+              - column:
+                  name: reference
+                  value: 3f8c1a52-6b1e-4c7a-9d2e-5a4b7c8d9e01
+              - column:
+                  name: name
+                  value: Food
+        - insert:
+            tableName: category
+            columns:
+              - column:
+                  name: id
+                  valueComputed: nextval('category_seq')
+              - column:
+                  name: reference
+                  value: a1d4e6f8-2b3c-4d5e-8f90-1a2b3c4d5e02
+              - column:
+                  name: name
+                  value: Toys
+        - insert:
+            tableName: category
+            columns:
+              - column:
+                  name: id
+                  valueComputed: nextval('category_seq')
+              - column:
+                  name: reference
+                  value: c7e9f1a3-4b5d-4e6f-9a0b-2c3d4e5f6a03
+              - column:
+                  name: name
+                  value: Furniture
+      rollback:
+        - delete:
+            tableName: category
+            where: reference IN ('3f8c1a52-6b1e-4c7a-9d2e-5a4b7c8d9e01', 'a1d4e6f8-2b3c-4d5e-8f90-1a2b3c4d5e02', 'c7e9f1a3-4b5d-4e6f-9a0b-2c3d4e5f6a03')
+
+  - changeSet:
+      id: 008-insert-products
+      author: sofi-fi-fi
+      changes:
+        - insert:
+            tableName: product
+            columns:
+              - column:
+                  name: id
+                  valueComputed: nextval('product_seq')
+              - column:
+                  name: reference
+                  value: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+              - column:
+                  name: name
+                  value: Cosmic Star Treats
+              - column:
+                  name: price
+                  valueNumeric: 15.99
+              - column:
+                  name: category_id
+                  valueComputed: (SELECT id FROM category WHERE reference = '3f8c1a52-6b1e-4c7a-9d2e-5a4b7c8d9e01')
+        - insert:
+            tableName: product
+            columns:
+              - column:
+                  name: id
+                  valueComputed: nextval('product_seq')
+              - column:
+                  name: reference
+                  value: 16fd2706-8baf-433b-82eb-8c7fada847da
+              - column:
+                  name: name
+                  value: Galaxy Laser Toy
+              - column:
+                  name: price
+                  valueNumeric: 29.99
+              - column:
+                  name: category_id
+                  valueComputed: (SELECT id FROM category WHERE reference = 'a1d4e6f8-2b3c-4d5e-8f90-1a2b3c4d5e02')
+        - insert:
+            tableName: product
+            columns:
+              - column:
+                  name: id
+                  valueComputed: nextval('product_seq')
+              - column:
+                  name: reference
+                  value: 886313e1-3b8a-4372-9b90-0c9aee199e5d
+              - column:
+                  name: name
+                  value: Comet Scratching Post
+              - column:
+                  name: price
+                  valueNumeric: 49.99
+              - column:
+                  name: category_id
+                  valueComputed: (SELECT id FROM category WHERE reference = 'c7e9f1a3-4b5d-4e6f-9a0b-2c3d4e5f6a03')
+      rollback:
+        - delete:
+            tableName: product
+            where: reference IN ('7c9e6679-7425-40de-944b-e07fc1f90ae7', '16fd2706-8baf-433b-82eb-8c7fada847da', '886313e1-3b8a-4372-9b90-0c9aee199e5d')

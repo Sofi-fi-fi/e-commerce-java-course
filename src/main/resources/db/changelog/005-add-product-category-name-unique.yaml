@@ -1,0 +1,22 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-add-product-category-name-unique
+      author: sofi-fi-fi
+      changes:
+        - addUniqueConstraint:
+            constraintName: uq_product_category_name
+            tableName: product
+            columnNames: category_id, name
+        - dropIndex:
+            indexName: idx_product_category_id
+            tableName: product
+      rollback:
+        - createIndex:
+            indexName: idx_product_category_id
+            tableName: product
+            columns:
+              - column:
+                  name: category_id
+        - dropUniqueConstraint:
+            constraintName: uq_product_category_name
+            tableName: product

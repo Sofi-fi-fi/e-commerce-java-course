@@ -6,6 +6,8 @@ info:
 tags:
   - name: Products
   - name: Categories
+  - name: Orders
+  - name: Reports
 paths:
   /api/v1/products:
     get:
@@ -63,6 +65,8 @@ paths:
                 $ref: '#/components/schemas/ProductResponseDto'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -70,7 +74,7 @@ paths:
     get:
       tags: [Categories]
       operationId: getCategories
-      summary: Get all categories
+      summary: Get all categories sorted by name
       responses:
         '200':
           description: List of all categories
@@ -136,6 +140,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/ProductNotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
@@ -154,6 +160,8 @@ paths:
           description: Product deleted or did not exist (idempotent)
         '400':
           $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -196,16 +204,115 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /api/v1/orders:
+    post:
+      tags: [Orders]
+      operationId: createOrder
+      summary: Create an order
+      description: The current price of every product is saved in the order. Items with the same product are merged.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequestDto'
+      responses:
+        '201':
+          description: Order created
+          headers:
+            Location:
+              description: URI of the created order
+              schema:
+                type: string
+                format: uri
+                example: /api/v1/orders/5b1f0c1e-3c55-4c0e-8f5c-0d3b5f6a7c11
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/orders/{id}:
+    get:
+      tags: [Orders]
+      operationId: getOrderById
+      summary: Get an order by id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Order found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/OrderNotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/reports/popular-products:
+    get:
+      tags: [Reports]
+      operationId: getPopularProducts
+      summary: Get the most frequently bought products
+      description: Products are sorted by the total ordered quantity, cancelled orders are not counted.
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Popular products, the most popular first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PopularProductResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
 components:
   responses:
     BadRequest:
-      description: Invalid request (validation error, malformed JSON, wrong parameter type or non-existent category)
+      description: Invalid request (validation error, malformed JSON, wrong parameter type, non-existent category or ordered product)
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/ProblemDetail'
     ProductNotFound:
       description: Product with the given id does not exist
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    OrderNotFound:
+      description: Order with the given id does not exist
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Conflict:
+      description: Product with this name already exists in the category, or the product is used in orders or no longer exists
       content:
         application/problem+json:
           schema:
@@ -317,6 +424,91 @@ components:
         name:
           type: string
           example: Food
+    OrderRequestDto:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            required:
+              - productId
+              - quantity
+            properties:
+              productId:
+                type: string
+                format: uuid
+                example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+              quantity:
+                type: integer
+                minimum: 1
+                maximum: 1000
+                example: 2
+    OrderResponseDto:
+      type: object
+      required:
+        - id
+        - status
+        - createdAt
+        - items
+        - total
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [NEW, PAID, SHIPPED, CANCELLED]
+        createdAt:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              - productId
+              - quantity
+              - priceAtPurchase
+              - subtotal
+            properties:
+              productId:
+                type: string
+                format: uuid
+              quantity:
+                type: integer
+              priceAtPurchase:
+                type: number
+                description: Product price at the moment of the order, later price changes do not affect it
+                example: 15.99
+              subtotal:
+                type: number
+                example: 31.98
+        total:
+          type: number
+          example: 31.98
+    PopularProductResponseDto:
+      type: object
+      required:
+        - productId
+        - productName
+        - totalQuantity
+      properties:
+        productId:
+          type: string
+          format: uuid
+          example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        productName:
+          type: string
+          example: Cosmic Star Treats
+        totalQuantity:
+          type: integer
+          format: int64
+          example: 42
     ProductPageResponse:
       type: object
       required:

@@ -2,9 +2,17 @@
 
 REST API of the Cosmo Cats intergalactic market: products, categories, pagination, request validation and delivery cost to planets.
 
-**Stack:** Java 25, Spring Boot 4, Gradle 9 (wrapper included), MapStruct, JUnit, Mockito, WireMock, JaCoCo.
+**Stack:** Java 25, Spring Boot 4, Gradle 9 (wrapper included), PostgreSQL, Spring Data JPA, Liquibase, MapStruct, JUnit, Mockito, WireMock, Testcontainers, JaCoCo.
 
 ## Running the application
+
+The application needs PostgreSQL, so start it first (Docker is required):
+
+```bash
+docker compose up -d
+```
+
+The default connection settings match `compose.yaml`. To use another database, set `DB_URL`, `DB_USERNAME` and `DB_PASSWORD`.
 
 ```bash
 ./gradlew bootRun          # Linux / macOS
@@ -25,7 +33,37 @@ application.delivery-service.read-timeout=2s
 
 All other endpoints work without this service.
 
+## Database
+
+PostgreSQL schema in the third normal form:
+
+| Table | What it stores | Constraints |
+|---|---|---|
+| `category` | product categories | unique name |
+| `product` | name, price, category | name is unique within a category, price > 0 |
+| `orders` | status, creation time, version for optimistic locking | only known statuses |
+| `order_item` | product, quantity and price at the moment of purchase | a product appears once per order, quantity > 0 |
+
+```mermaid
+erDiagram
+    category ||--o{ product : contains
+    orders ||--o{ order_item : contains
+    product ||--o{ order_item : "is ordered in"
+```
+
+- Primary keys are `BIGINT` from sequences and are never exposed. The API uses the `reference` UUID, for orders it is a Hibernate natural id.
+- The order total is not stored, it is calculated from the items.
+- Categories with products and products that have been ordered cannot be deleted, cascade delete is not used.
+
+### Migrations
+
+The schema is managed by Liquibase, change logs are in `src/main/resources/db/changelog`. They are applied when the application starts. Hibernate only checks that the entities match the schema (`ddl-auto=validate`).
+
+An applied change set must never be edited: Liquibase compares checksums and the application will not start. To change the schema, add a new numbered file and include it in `db.changelog-master.yaml`.
+
 ## Tests
+
+Integration tests start their own PostgreSQL with Testcontainers, so Docker must be running. `docker compose up` is not needed for them.
 
 | Command | What it runs |
 |---|---|
@@ -39,12 +77,13 @@ If Gradle takes test results from the cache (`FROM-CACHE`) and you need to run t
 
 | Level | Classes | What they check |
 |---|---|---|
-| Unit, services (Mockito, no Spring) | `ProductServiceImplTest`, `CategoryServiceImplTest`, `DeliveryServiceImplTest` | every public service method, happy paths and errors |
-| Unit, domain and validation | `CartTest`, `OrderTest`, `PageResponseDtoTest`, `CosmicWordValidatorTest` | cart and order logic, pagination, cosmic word validator |
-| Controllers (`@WebMvcTest`) | `ProductControllerTest`, `CategoryControllerTest` | HTTP contract and request validation: valid, boundary and invalid cases |
-| Integration (`@SpringBootTest`) | `ProductApiIT`, `DeliveryApiIT` | full path controller → service → repository; the delivery service is replaced by a WireMock stub |
+| Unit, services (Mockito, no Spring) | `ProductServiceImplTest`, `CategoryServiceImplTest`, `OrderServiceImplTest`, `ReportServiceImplTest`, `DeliveryServiceImplTest` | every public service method, happy paths and errors |
+| Unit, domain and validation | `CartTest`, `OrderTest`, `OrderStatusTest`, `PageResponseDtoTest`, `CosmicWordValidatorTest` | cart and order logic, pagination, cosmic word validator |
+| Controllers (`@WebMvcTest`) | `ProductControllerTest`, `CategoryControllerTest`, `OrderControllerTest`, `ReportControllerTest` | HTTP contract and request validation: valid, boundary and invalid cases |
+| Integration, repositories (`@DataJpaTest`) | `JpaProductRepositoryIT`, `JpaCategoryRepositoryIT`, `JpaOrderRepositoryIT`, `OrderFetchIT`, `OrderOptimisticLockIT`, `DatabaseConstraintsIT` | CRUD, pagination, database constraints, number of queries and optimistic locking on a real PostgreSQL |
+| Integration, API (`@SpringBootTest`) | `ProductApiIT`, `OrderApiIT`, `DeliveryApiIT` | full path controller → service → repository; the delivery service is replaced by a WireMock stub |
 
-Integration tests are isolated: the in-memory repository is cleared before each test, and test data uses fixed ids.
+Integration tests are isolated: the catalog tables are cleared before each test, and test data uses fixed ids.
 
 ### Coverage
 

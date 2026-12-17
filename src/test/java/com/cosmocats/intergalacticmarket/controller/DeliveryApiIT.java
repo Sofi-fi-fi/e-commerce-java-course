@@ -1,9 +1,11 @@
 package com.cosmocats.intergalacticmarket.controller;
 
+import com.cosmocats.intergalacticmarket.PostgresTestConfiguration;
 import com.cosmocats.intergalacticmarket.model.Category;
 import com.cosmocats.intergalacticmarket.model.Product;
 import com.cosmocats.intergalacticmarket.repository.CategoryRepository;
 import com.cosmocats.intergalacticmarket.repository.ProductRepository;
+import com.cosmocats.intergalacticmarket.repository.jpa.ProductJpaRepository;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.http.Fault;
@@ -18,6 +20,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -45,6 +48,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(PostgresTestConfiguration.class)
 @DisplayName("Delivery API with the external delivery service stubbed by WireMock")
 class DeliveryApiIT {
 
@@ -72,12 +76,15 @@ class DeliveryApiIT {
     private ProductRepository productRepository;
 
     @Autowired
+    private ProductJpaRepository productJpaRepository;
+
+    @Autowired
     private CategoryRepository categoryRepository;
 
     /** Every test works with its own product (15.99), independent of the seeded catalog and of other test classes. */
     @BeforeEach
     void prepareProduct() {
-        productRepository.findAll().forEach(product -> productRepository.deleteById(product.getId()));
+        productJpaRepository.deleteAllInBatch();
         Category food = categoryRepository.findById(FOOD_ID).orElseThrow();
         productRepository.save(new Product(PRODUCT_ID, "Cosmic Star Treats", new BigDecimal("15.99"), food));
     }

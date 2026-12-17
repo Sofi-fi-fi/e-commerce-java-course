@@ -14,5 +14,7 @@ public interface CategoryRepository {
 
     Category save(Category category);
 
+    Optional<Category> update(UUID id, Category category);
+
     void deleteById(UUID id);
 }

@@ -6,6 +6,7 @@ import com.cosmocats.intergalacticmarket.repository.CategoryRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -16,6 +17,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -53,5 +56,44 @@ class CategoryServiceImplTest {
         assertThatThrownBy(() -> categoryService.getCategoryById(missingId))
                 .isInstanceOf(CategoryNotFoundException.class)
                 .hasMessageContaining(missingId.toString());
+    }
+
+    @Test
+    void shouldCreateCategoryWithGeneratedId() {
+        when(categoryRepository.save(any(Category.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Category created = categoryService.createCategory(new Category(null, "Space Suits"));
+
+        ArgumentCaptor<Category> savedCaptor = ArgumentCaptor.forClass(Category.class);
+        verify(categoryRepository).save(savedCaptor.capture());
+        assertThat(savedCaptor.getValue().getId()).isNotNull();
+        assertThat(savedCaptor.getValue().getName()).isEqualTo("Space Suits");
+        assertThat(created).isSameAs(savedCaptor.getValue());
+    }
+
+    @Test
+    void shouldUpdateCategory() {
+        Category newData = new Category(null, "Cosmic Food");
+        Category updated = new Category(FOOD.getId(), "Cosmic Food");
+        when(categoryRepository.update(FOOD.getId(), newData)).thenReturn(Optional.of(updated));
+
+        assertThat(categoryService.updateCategory(FOOD.getId(), newData)).isSameAs(updated);
+    }
+
+    @Test
+    void shouldThrowCategoryNotFoundWhenUpdatingMissingCategory() {
+        Category newData = new Category(null, "Cosmic Food");
+        when(categoryRepository.update(FOOD.getId(), newData)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> categoryService.updateCategory(FOOD.getId(), newData))
+                .isInstanceOf(CategoryNotFoundException.class)
+                .hasMessageContaining(FOOD.getId().toString());
+    }
+
+    @Test
+    void shouldDelegateDeletionToRepository() {
+        categoryService.deleteCategoryById(FOOD.getId());
+
+        verify(categoryRepository).deleteById(FOOD.getId());
     }
 }

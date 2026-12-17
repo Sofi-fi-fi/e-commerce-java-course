@@ -6,6 +6,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -20,6 +21,7 @@ class OrderTest {
     private static final UUID COMET_TOY_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
     private static final UUID CART_ID = UUID.fromString("00000000-0000-0000-0000-0000000000c1");
     private static final UUID ORDER_ID = UUID.fromString("00000000-0000-0000-0000-0000000000d1");
+    private static final Instant CREATED_AT = Instant.parse("2026-12-01T10:00:00Z");
 
     private final Product starFood = new Product(STAR_FOOD_ID, "Star Food", new BigDecimal("10.50"), FOOD);
     private final Product cometToy = new Product(COMET_TOY_ID, "Comet Toy", new BigDecimal("3.00"), FOOD);
@@ -29,10 +31,12 @@ class OrderTest {
         Cart cart = new Cart(CART_ID);
         cart.addItem(starFood, 2);
 
-        Order order = Order.fromCart(ORDER_ID, cart);
+        Order order = Order.fromCart(ORDER_ID, cart, CREATED_AT);
         starFood.setPrice(new BigDecimal("99.99")); // price changes after the purchase
 
         assertThat(order.getId()).isEqualTo(ORDER_ID);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.NEW);
+        assertThat(order.getCreatedAt()).isEqualTo(CREATED_AT);
         assertThat(order.getItems()).containsExactly(new OrderItem(starFood.getId(), 2, new BigDecimal("10.50")));
         assertThat(order.getTotal()).isEqualByComparingTo("21.00");
     }
@@ -41,7 +45,7 @@ class OrderTest {
     void shouldNotChangeWhenCartChangesAfterOrderIsPlaced() {
         Cart cart = new Cart(CART_ID);
         cart.addItem(starFood, 1);
-        Order order = Order.fromCart(ORDER_ID, cart);
+        Order order = Order.fromCart(ORDER_ID, cart, CREATED_AT);
 
         cart.addItem(cometToy, 5);
 
@@ -51,7 +55,7 @@ class OrderTest {
 
     @Test
     void shouldHaveZeroTotalWithoutItems() {
-        Order order = new Order(ORDER_ID, List.of());
+        Order order = new Order(ORDER_ID, OrderStatus.NEW, CREATED_AT, List.of());
 
         assertThat(order.getTotal()).isEqualByComparingTo(BigDecimal.ZERO);
     }

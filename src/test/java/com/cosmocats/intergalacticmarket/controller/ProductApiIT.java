@@ -1,9 +1,14 @@
 package com.cosmocats.intergalacticmarket.controller;
 
+import com.cosmocats.intergalacticmarket.PostgresTestConfiguration;
 import com.cosmocats.intergalacticmarket.model.Category;
 import com.cosmocats.intergalacticmarket.model.Product;
 import com.cosmocats.intergalacticmarket.repository.CategoryRepository;
 import com.cosmocats.intergalacticmarket.repository.ProductRepository;
+import com.cosmocats.intergalacticmarket.repository.entity.CategoryEntity;
+import com.cosmocats.intergalacticmarket.repository.entity.ProductEntity;
+import com.cosmocats.intergalacticmarket.repository.jpa.CategoryJpaRepository;
+import com.cosmocats.intergalacticmarket.repository.jpa.ProductJpaRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -11,10 +16,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,18 +37,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@DisplayName("Product API: controller -> service -> in-memory repository")
+@Import(PostgresTestConfiguration.class)
+@DisplayName("Product API: controller -> service -> repository -> PostgreSQL")
 class ProductApiIT {
 
     private static final String PRODUCTS_URL = "/api/v1/products";
     private static final String PRODUCT_URL = PRODUCTS_URL + "/{id}";
 
-    // categories re-seeded before every test
     private static final UUID FOOD_ID = UUID.fromString("3f8c1a52-6b1e-4c7a-9d2e-5a4b7c8d9e01");
     private static final UUID TOYS_ID = UUID.fromString("a1d4e6f8-2b3c-4d5e-8f90-1a2b3c4d5e02");
     private static final UUID FURNITURE_ID = UUID.fromString("c7e9f1a3-4b5d-4e6f-9a0b-2c3d4e5f6a03");
 
-    // fixed ids keep failures reproducible
     private static final UUID FIRST_PRODUCT_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID SECOND_PRODUCT_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
     private static final UUID THIRD_PRODUCT_ID = UUID.fromString("00000000-0000-0000-0000-000000000003");
@@ -56,17 +62,20 @@ class ProductApiIT {
     @Autowired
     private CategoryRepository categoryRepository;
 
-    /**
-     * The in-memory repositories are singletons in the shared context, so the whole fixture is set up explicitly:
-     * every test starts from an empty product catalog and the same three categories.
-     */
+    @Autowired
+    private ProductJpaRepository productJpaRepository;
+
+    @Autowired
+    private CategoryJpaRepository categoryJpaRepository;
+
     @BeforeEach
     void resetCatalog() {
-        productRepository.findAll().forEach(product -> productRepository.deleteById(product.getId()));
-        categoryRepository.findAll().forEach(category -> categoryRepository.deleteById(category.getId()));
-        categoryRepository.save(new Category(FOOD_ID, "Food"));
-        categoryRepository.save(new Category(TOYS_ID, "Toys"));
-        categoryRepository.save(new Category(FURNITURE_ID, "Furniture"));
+        productJpaRepository.deleteAllInBatch();
+        categoryJpaRepository.deleteAllInBatch();
+        categoryJpaRepository.saveAll(List.of(
+                new CategoryEntity(FOOD_ID, "Food"),
+                new CategoryEntity(TOYS_ID, "Toys"),
+                new CategoryEntity(FURNITURE_ID, "Furniture")));
     }
 
     // ---------- create ----------
@@ -82,7 +91,7 @@ class ProductApiIT {
 
         UUID id = UUID.fromString(JsonPath.read(created.getResponse().getContentAsString(), "$.id"));
         assertThat(created.getResponse().getHeader("Location")).endsWith(PRODUCTS_URL + "/" + id);
-        assertThat(productRepository.findAll()).extracting(Product::getId).containsExactly(id);
+        assertThat(productJpaRepository.findAll()).extracting(ProductEntity::getReference).containsExactly(id);
     }
 
     @Test
@@ -92,7 +101,35 @@ class ProductApiIT {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Category not found"));
 
-        assertThat(productRepository.findAll()).isEmpty();
+        assertThat(productJpaRepository.count()).isZero();
+    }
+
+    @Test
+    void shouldReturn409WhenProductNameAlreadyExistsInCategory() throws Exception {
+        saveProduct(FIRST_PRODUCT_ID, "Cosmic Star Treats", "15.99", FOOD_ID);
+
+        mockMvc.perform(post(PRODUCTS_URL).contentType(APPLICATION_JSON)
+                        .content(productJson("Cosmic Star Treats", "20.00", FOOD_ID)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Product with this name already exists in the category"));
+
+        assertThat(productJpaRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldReturnSamePriceFormatWhenProductIsCreatedAndRead() throws Exception {
+        MvcResult created = mockMvc.perform(post(PRODUCTS_URL).contentType(APPLICATION_JSON)
+                        .content(productJson("Star Food", "10", FOOD_ID)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String createdBody = created.getResponse().getContentAsString();
+
+        MvcResult read = mockMvc.perform(get(PRODUCT_URL, JsonPath.<String>read(createdBody, "$.id")))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        assertThat(createdBody).contains("\"price\":10.00");
+        assertThat(read.getResponse().getContentAsString()).isEqualTo(createdBody);
     }
 
     // ---------- read ----------
@@ -179,7 +216,7 @@ class ProductApiIT {
                         .content(productJson("Star Food", "10.00", FOOD_ID)))
                 .andExpect(status().isNotFound());
 
-        assertThat(productRepository.findAll()).isEmpty();
+        assertThat(productJpaRepository.count()).isZero();
     }
 
     // ---------- delete ----------
