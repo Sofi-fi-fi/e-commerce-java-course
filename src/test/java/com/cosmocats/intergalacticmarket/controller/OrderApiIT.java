@@ -39,6 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class OrderApiIT extends AbstractPostgresIT {
 
     private static final String ORDERS_URL = "/api/v1/orders";
+    private static final String POPULAR_PRODUCTS_URL = "/api/v1/reports/popular-products";
     private static final String PRODUCT_URL = "/api/v1/products/{id}";
     private static final UUID FOOD_ID = UUID.fromString("3f8c1a52-6b1e-4c7a-9d2e-5a4b7c8d9e01");
     private static final UUID PRODUCT_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
@@ -142,6 +143,22 @@ class OrderApiIT extends AbstractPostgresIT {
 
         orderService.deleteOrderById(orderId);
         assertThat(orderJpaRepository.count()).isZero();
+    }
+
+    @Test
+    void shouldCountOrdersInPopularProductsReportUntilTheyAreCancelled() throws Exception {
+        createOrder(PRODUCT_ID, 2);
+        UUID cancelledOrderId = createOrder(PRODUCT_ID, 3);
+
+        mockMvc.perform(get(POPULAR_PRODUCTS_URL))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].productName").value("Star Food"))
+                .andExpect(jsonPath("$[0].totalQuantity").value(5));
+
+        orderService.changeOrderStatus(cancelledOrderId, OrderStatus.CANCELLED);
+
+        mockMvc.perform(get(POPULAR_PRODUCTS_URL))
+                .andExpect(jsonPath("$[0].totalQuantity").value(2));
     }
 
     private UUID createOrder(UUID productId, int quantity) throws Exception {
