@@ -4,6 +4,8 @@ import com.cosmocats.intergalacticmarket.featuretoggle.config.FeatureTogglePrope
 import com.cosmocats.intergalacticmarket.featuretoggle.config.FeatureToggleProperties.FeatureSettings;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Map;
 
@@ -22,6 +24,14 @@ class FeatureToggleServiceTest {
     void shouldReadInitialStateFromProperties() {
         assertThat(featureToggleService.isEnabled(COSMO_CATS)).isTrue();
         assertThat(featureToggleService.isEnabled(KITTY_PRODUCTS)).isFalse();
+    }
+
+    @ParameterizedTest(name = "key \"{0}\" enables cosmoCats")
+    @ValueSource(strings = {"cosmocats", "cosmo-cats", "cosmo_cats", "COSMO_CATS"})
+    void shouldFindFeatureWhenKeyIsWrittenInAnotherForm(String key) {
+        FeatureToggleService service = new FeatureToggleService(new FeatureToggleProperties(Map.of(key, new FeatureSettings(true))));
+
+        assertThat(service.isEnabled(COSMO_CATS)).isTrue();
     }
 
     @Test
