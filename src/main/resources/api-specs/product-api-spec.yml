@@ -7,6 +7,7 @@ tags:
   - name: Products
   - name: Categories
   - name: Orders
+  - name: Reports
 paths:
   /api/v1/products:
     get:
@@ -260,6 +261,34 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /api/v1/reports/popular-products:
+    get:
+      tags: [Reports]
+      operationId: getPopularProducts
+      summary: Get the most frequently bought products
+      description: Products are sorted by the total ordered quantity, cancelled orders are not counted.
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: Popular products, the most popular first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PopularProductResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
 components:
   responses:
     BadRequest:
@@ -460,6 +489,24 @@ components:
         total:
           type: number
           example: 31.98
+    PopularProductResponseDto:
+      type: object
+      required:
+        - productId
+        - productName
+        - totalQuantity
+      properties:
+        productId:
+          type: string
+          format: uuid
+          example: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+        productName:
+          type: string
+          example: Cosmic Star Treats
+        totalQuantity:
+          type: integer
+          format: int64
+          example: 42
     ProductPageResponse:
       type: object
       required:
