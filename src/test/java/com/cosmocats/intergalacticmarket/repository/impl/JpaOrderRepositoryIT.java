@@ -1,11 +1,10 @@
 package com.cosmocats.intergalacticmarket.repository.impl;
 
-import com.cosmocats.intergalacticmarket.AbstractPostgresIT;
-import com.cosmocats.intergalacticmarket.mapper.OrderEntityMapperImpl;
 import com.cosmocats.intergalacticmarket.model.Order;
 import com.cosmocats.intergalacticmarket.model.OrderItem;
 import com.cosmocats.intergalacticmarket.model.OrderStatus;
 import com.cosmocats.intergalacticmarket.model.PopularProduct;
+import com.cosmocats.intergalacticmarket.repository.RepositoryTest;
 import com.cosmocats.intergalacticmarket.repository.entity.CategoryEntity;
 import com.cosmocats.intergalacticmarket.repository.entity.ProductEntity;
 import com.cosmocats.intergalacticmarket.repository.jpa.CategoryJpaRepository;
@@ -17,10 +16,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.liquibase.autoconfigure.LiquibaseAutoConfiguration;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.math.BigDecimal;
@@ -31,11 +26,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DataJpaTest
-@ImportAutoConfiguration(LiquibaseAutoConfiguration.class)
-@Import({JpaOrderRepository.class, OrderEntityMapperImpl.class})
+@RepositoryTest
 @DisplayName("JpaOrderRepository with PostgreSQL")
-class JpaOrderRepositoryIT extends AbstractPostgresIT {
+class JpaOrderRepositoryIT {
 
     private static final UUID FOOD_ID = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final UUID STAR_FOOD_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");

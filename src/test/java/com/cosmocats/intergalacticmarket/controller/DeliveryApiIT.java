@@ -1,6 +1,6 @@
 package com.cosmocats.intergalacticmarket.controller;
 
-import com.cosmocats.intergalacticmarket.AbstractPostgresIT;
+import com.cosmocats.intergalacticmarket.PostgresTestConfiguration;
 import com.cosmocats.intergalacticmarket.model.Category;
 import com.cosmocats.intergalacticmarket.model.Product;
 import com.cosmocats.intergalacticmarket.repository.CategoryRepository;
@@ -20,6 +20,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -47,8 +48,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(PostgresTestConfiguration.class)
 @DisplayName("Delivery API with the external delivery service stubbed by WireMock")
-class DeliveryApiIT extends AbstractPostgresIT {
+class DeliveryApiIT {
 
     private static final String DELIVERY_URL = "/api/v1/products/{id}/delivery";
     private static final UUID FOOD_ID = UUID.fromString("3f8c1a52-6b1e-4c7a-9d2e-5a4b7c8d9e01"); // seeded category

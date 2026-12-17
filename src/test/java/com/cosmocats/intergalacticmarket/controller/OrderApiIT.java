@@ -1,6 +1,6 @@
 package com.cosmocats.intergalacticmarket.controller;
 
-import com.cosmocats.intergalacticmarket.AbstractPostgresIT;
+import com.cosmocats.intergalacticmarket.PostgresTestConfiguration;
 import com.cosmocats.intergalacticmarket.model.OrderStatus;
 import com.cosmocats.intergalacticmarket.repository.entity.CategoryEntity;
 import com.cosmocats.intergalacticmarket.repository.entity.ProductEntity;
@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -35,8 +36,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(PostgresTestConfiguration.class)
 @DisplayName("Order API: controller -> service -> repository -> PostgreSQL")
-class OrderApiIT extends AbstractPostgresIT {
+class OrderApiIT {
 
     private static final String ORDERS_URL = "/api/v1/orders";
     private static final String POPULAR_PRODUCTS_URL = "/api/v1/reports/popular-products";

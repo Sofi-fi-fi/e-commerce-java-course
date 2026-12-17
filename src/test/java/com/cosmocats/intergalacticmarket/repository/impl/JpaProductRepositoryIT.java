@@ -1,12 +1,10 @@
 package com.cosmocats.intergalacticmarket.repository.impl;
 
-import com.cosmocats.intergalacticmarket.AbstractPostgresIT;
 import com.cosmocats.intergalacticmarket.exception.CategoryNotFoundException;
-import com.cosmocats.intergalacticmarket.mapper.CategoryEntityMapperImpl;
-import com.cosmocats.intergalacticmarket.mapper.ProductEntityMapperImpl;
 import com.cosmocats.intergalacticmarket.model.Category;
 import com.cosmocats.intergalacticmarket.model.Product;
 import com.cosmocats.intergalacticmarket.model.ProductPage;
+import com.cosmocats.intergalacticmarket.repository.RepositoryTest;
 import com.cosmocats.intergalacticmarket.repository.entity.CategoryEntity;
 import com.cosmocats.intergalacticmarket.repository.jpa.CategoryJpaRepository;
 import com.cosmocats.intergalacticmarket.repository.jpa.ProductJpaRepository;
@@ -15,10 +13,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.liquibase.autoconfigure.LiquibaseAutoConfiguration;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.math.BigDecimal;
@@ -28,11 +22,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DataJpaTest
-@ImportAutoConfiguration(LiquibaseAutoConfiguration.class)
-@Import({JpaProductRepository.class, ProductEntityMapperImpl.class, CategoryEntityMapperImpl.class})
+@RepositoryTest
 @DisplayName("JpaProductRepository with PostgreSQL")
-class JpaProductRepositoryIT extends AbstractPostgresIT {
+class JpaProductRepositoryIT {
 
     private static final Category FOOD = new Category(UUID.fromString("00000000-0000-0000-0000-0000000000a1"), "Food");
     private static final Category TOYS = new Category(UUID.fromString("00000000-0000-0000-0000-0000000000a2"), "Toys");
