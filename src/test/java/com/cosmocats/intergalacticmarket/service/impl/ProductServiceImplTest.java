@@ -75,6 +75,14 @@ class ProductServiceImplTest {
                 .hasMessageContaining(FIRST_ID.toString());
     }
 
+    @Test
+    void shouldReturnProductsByIds() {
+        List<Product> products = List.of(product(FIRST_ID));
+        when(productRepository.findAllByIds(List.of(FIRST_ID))).thenReturn(products);
+
+        assertThat(productService.getProductsByIds(List.of(FIRST_ID))).isSameAs(products);
+    }
+
     // ---------- createProduct ----------
 
     @Test

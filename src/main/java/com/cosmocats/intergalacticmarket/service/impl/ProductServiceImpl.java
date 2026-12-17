@@ -10,6 +10,8 @@ import com.cosmocats.intergalacticmarket.service.ProductService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -34,6 +36,12 @@ public class ProductServiceImpl implements ProductService {
     public Product getProductById(UUID id) {
         return productRepository.findById(id)
                 .orElseThrow(() -> new ProductNotFoundException(id));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Product> getProductsByIds(Collection<UUID> ids) {
+        return productRepository.findAllByIds(ids);
     }
 
     @Override
