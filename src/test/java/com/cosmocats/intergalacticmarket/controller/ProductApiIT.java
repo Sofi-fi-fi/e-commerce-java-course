@@ -44,12 +44,10 @@ class ProductApiIT {
     private static final String PRODUCTS_URL = "/api/v1/products";
     private static final String PRODUCT_URL = PRODUCTS_URL + "/{id}";
 
-    // categories re-seeded before every test
     private static final UUID FOOD_ID = UUID.fromString("3f8c1a52-6b1e-4c7a-9d2e-5a4b7c8d9e01");
     private static final UUID TOYS_ID = UUID.fromString("a1d4e6f8-2b3c-4d5e-8f90-1a2b3c4d5e02");
     private static final UUID FURNITURE_ID = UUID.fromString("c7e9f1a3-4b5d-4e6f-9a0b-2c3d4e5f6a03");
 
-    // fixed ids keep failures reproducible
     private static final UUID FIRST_PRODUCT_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID SECOND_PRODUCT_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
     private static final UUID THIRD_PRODUCT_ID = UUID.fromString("00000000-0000-0000-0000-000000000003");
@@ -116,6 +114,22 @@ class ProductApiIT {
                 .andExpect(jsonPath("$.detail").value("Product with this name already exists in the category"));
 
         assertThat(productJpaRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldReturnSamePriceFormatWhenProductIsCreatedAndRead() throws Exception {
+        MvcResult created = mockMvc.perform(post(PRODUCTS_URL).contentType(APPLICATION_JSON)
+                        .content(productJson("Star Food", "10", FOOD_ID)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String createdBody = created.getResponse().getContentAsString();
+
+        MvcResult read = mockMvc.perform(get(PRODUCT_URL, JsonPath.<String>read(createdBody, "$.id")))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        assertThat(createdBody).contains("\"price\":10.00");
+        assertThat(read.getResponse().getContentAsString()).isEqualTo(createdBody);
     }
 
     // ---------- read ----------
