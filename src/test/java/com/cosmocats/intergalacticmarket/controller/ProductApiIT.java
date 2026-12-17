@@ -1,5 +1,6 @@
 package com.cosmocats.intergalacticmarket.controller;
 
+import com.cosmocats.intergalacticmarket.AbstractPostgresIT;
 import com.cosmocats.intergalacticmarket.model.Category;
 import com.cosmocats.intergalacticmarket.model.Product;
 import com.cosmocats.intergalacticmarket.repository.CategoryRepository;
@@ -31,7 +32,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @DisplayName("Product API: controller -> service -> in-memory repository")
-class ProductApiIT {
+class ProductApiIT extends AbstractPostgresIT {
 
     private static final String PRODUCTS_URL = "/api/v1/products";
     private static final String PRODUCT_URL = PRODUCTS_URL + "/{id}";

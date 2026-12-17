@@ -2,9 +2,17 @@
 
 REST API of the Cosmo Cats intergalactic market: products, categories, pagination, request validation and delivery cost to planets.
 
-**Stack:** Java 25, Spring Boot 4, Gradle 9 (wrapper included), MapStruct, JUnit, Mockito, WireMock, JaCoCo.
+**Stack:** Java 25, Spring Boot 4, Gradle 9 (wrapper included), PostgreSQL, Spring Data JPA, Liquibase, MapStruct, JUnit, Mockito, WireMock, Testcontainers, JaCoCo.
 
 ## Running the application
+
+The application needs PostgreSQL, so start it first (Docker is required):
+
+```bash
+docker compose up -d
+```
+
+The default connection settings match `compose.yaml`. To use another database, set `DB_URL`, `DB_USERNAME` and `DB_PASSWORD`.
 
 ```bash
 ./gradlew bootRun          # Linux / macOS
@@ -26,6 +34,8 @@ application.delivery-service.read-timeout=2s
 All other endpoints work without this service.
 
 ## Tests
+
+Integration tests start their own PostgreSQL with Testcontainers, so Docker must be running. `docker compose up` is not needed for them.
 
 | Command | What it runs |
 |---|---|
