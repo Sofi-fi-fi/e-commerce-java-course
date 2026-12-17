@@ -2,7 +2,7 @@
 
 REST API of the Cosmo Cats intergalactic market: products, categories, pagination, request validation and delivery cost to planets.
 
-**Stack:** Java 25, Spring Boot 4, Gradle 9 (wrapper included), PostgreSQL, Spring Data JPA, Liquibase, MapStruct, JUnit, Mockito, WireMock, Testcontainers, JaCoCo.
+**Stack:** Java 25, Spring Boot 4, Gradle 9 (wrapper included), PostgreSQL, Spring Data JPA, Liquibase, Spring AOP, MapStruct, JUnit, Mockito, WireMock, Testcontainers, JaCoCo.
 
 ## Running the application
 
@@ -32,6 +32,33 @@ application.delivery-service.read-timeout=2s
 ```
 
 All other endpoints work without this service.
+
+## Feature toggles
+
+Features can be switched on or off without changing the code. A method annotated with `@FeatureToggle` runs only while its feature is enabled. Otherwise `FeatureToggleAspect` (Spring AOP, `@Around`) throws `FeatureNotAvailableException` and the method is not called.
+
+```java
+@FeatureToggle(FeatureToggles.COSMO_CATS)
+public List<CosmoCat> getCosmoCats() { ... }
+```
+
+Default values are in `application.properties`. A feature that is missing in the configuration is disabled.
+
+```properties
+feature.cosmoCats.enabled=true
+feature.kittyProducts.enabled=false
+```
+
+Values can be changed for an environment:
+
+| Way | Example |
+|---|---|
+| `dev` profile, `application-dev.properties` | `./gradlew bootRun --args='--spring.profiles.active=dev'` enables `kittyProducts`, other toggles keep their default values |
+| environment variable | `FEATURE_COSMOCATS_ENABLED=false` disables `cosmoCats` |
+
+To add a feature, add a constant to `FeatureToggles` and a `feature.<name>.enabled` property.
+
+The toggle is checked by a Spring AOP proxy, so it works only when the method is called from another bean. A call from the same class (`this.getCosmoCats()`) or a call to a `private` method is not checked.
 
 ## Database
 
@@ -79,6 +106,7 @@ If Gradle takes test results from the cache (`FROM-CACHE`) and you need to run t
 |---|---|---|
 | Unit, services (Mockito, no Spring) | `ProductServiceImplTest`, `CategoryServiceImplTest`, `OrderServiceImplTest`, `ReportServiceImplTest`, `DeliveryServiceImplTest` | every public service method, happy paths and errors |
 | Unit, domain and validation | `CartTest`, `OrderTest`, `OrderStatusTest`, `PageResponseDtoTest`, `CosmicWordValidatorTest` | cart and order logic, pagination, cosmic word validator |
+| Unit, feature toggles | `FeatureToggleServiceTest`, `FeatureToggleConfigurationTest`, `FeatureToggleAspectTest`, `CosmoCatServiceImplTest` | toggle state, reading toggles from properties and the `dev` profile; the aspect and `getCosmoCats()` through a real Spring AOP proxy with the toggle enabled, disabled and switched while the application runs |
 | Controllers (`@WebMvcTest`) | `ProductControllerTest`, `CategoryControllerTest`, `OrderControllerTest`, `ReportControllerTest` | HTTP contract and request validation: valid, boundary and invalid cases |
 | Integration, repositories (`@DataJpaTest`) | `JpaProductRepositoryIT`, `JpaCategoryRepositoryIT`, `JpaOrderRepositoryIT`, `OrderFetchIT`, `OrderOptimisticLockIT`, `DatabaseConstraintsIT` | CRUD, pagination, database constraints, number of queries and optimistic locking on a real PostgreSQL |
 | Integration, API (`@SpringBootTest`) | `ProductApiIT`, `OrderApiIT`, `DeliveryApiIT` | full path controller → service → repository; the delivery service is replaced by a WireMock stub |
