@@ -16,6 +16,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -49,6 +50,13 @@ public class JpaProductRepository implements ProductRepository {
     public Optional<Product> findById(UUID id) {
         return productJpaRepository.findByReference(id)
                 .map(productEntityMapper::toProduct);
+    }
+
+    @Override
+    public List<Product> findAllByIds(Collection<UUID> ids) {
+        return productJpaRepository.findAllByReferenceIn(ids).stream()
+                .map(productEntityMapper::toProduct)
+                .toList();
     }
 
     @Override
