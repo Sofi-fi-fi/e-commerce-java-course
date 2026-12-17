@@ -49,11 +49,11 @@ If Gradle takes test results from the cache (`FROM-CACHE`) and you need to run t
 
 | Level | Classes | What they check |
 |---|---|---|
-| Unit, services (Mockito, no Spring) | `ProductServiceImplTest`, `CategoryServiceImplTest`, `DeliveryServiceImplTest` | every public service method, happy paths and errors |
-| Unit, domain and validation | `CartTest`, `OrderTest`, `PageResponseDtoTest`, `CosmicWordValidatorTest` | cart and order logic, pagination, cosmic word validator |
-| Controllers (`@WebMvcTest`) | `ProductControllerTest`, `CategoryControllerTest` | HTTP contract and request validation: valid, boundary and invalid cases |
-| Integration, repositories (`@DataJpaTest`) | `JpaProductRepositoryIT`, `JpaCategoryRepositoryIT` | CRUD, pagination and unique constraints on a real PostgreSQL |
-| Integration, API (`@SpringBootTest`) | `ProductApiIT`, `DeliveryApiIT` | full path controller → service → repository; the delivery service is replaced by a WireMock stub |
+| Unit, services (Mockito, no Spring) | `ProductServiceImplTest`, `CategoryServiceImplTest`, `OrderServiceImplTest`, `DeliveryServiceImplTest` | every public service method, happy paths and errors |
+| Unit, domain and validation | `CartTest`, `OrderTest`, `OrderStatusTest`, `PageResponseDtoTest`, `CosmicWordValidatorTest` | cart and order logic, pagination, cosmic word validator |
+| Controllers (`@WebMvcTest`) | `ProductControllerTest`, `CategoryControllerTest`, `OrderControllerTest` | HTTP contract and request validation: valid, boundary and invalid cases |
+| Integration, repositories (`@DataJpaTest`) | `JpaProductRepositoryIT`, `JpaCategoryRepositoryIT`, `JpaOrderRepositoryIT` | CRUD, pagination and unique constraints on a real PostgreSQL |
+| Integration, API (`@SpringBootTest`) | `ProductApiIT`, `OrderApiIT`, `DeliveryApiIT` | full path controller → service → repository; the delivery service is replaced by a WireMock stub |
 
 Integration tests are isolated: the catalog tables are cleared before each test, and test data uses fixed ids.
 
