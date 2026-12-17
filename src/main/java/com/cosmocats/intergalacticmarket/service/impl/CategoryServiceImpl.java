@@ -31,4 +31,23 @@ public class CategoryServiceImpl implements CategoryService {
         return categoryRepository.findById(id)
                 .orElseThrow(() -> new CategoryNotFoundException(id));
     }
+
+    @Override
+    @Transactional
+    public Category createCategory(Category category) {
+        return categoryRepository.save(new Category(UUID.randomUUID(), category.getName()));
+    }
+
+    @Override
+    @Transactional
+    public Category updateCategory(UUID id, Category category) {
+        return categoryRepository.update(id, category)
+                .orElseThrow(() -> new CategoryNotFoundException(id));
+    }
+
+    @Override
+    @Transactional
+    public void deleteCategoryById(UUID id) {
+        categoryRepository.deleteById(id);
+    }
 }

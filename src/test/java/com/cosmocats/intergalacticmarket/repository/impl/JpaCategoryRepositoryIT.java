@@ -3,6 +3,8 @@ package com.cosmocats.intergalacticmarket.repository.impl;
 import com.cosmocats.intergalacticmarket.AbstractPostgresIT;
 import com.cosmocats.intergalacticmarket.mapper.CategoryEntityMapperImpl;
 import com.cosmocats.intergalacticmarket.model.Category;
+import com.cosmocats.intergalacticmarket.repository.entity.CategoryEntity;
+import com.cosmocats.intergalacticmarket.repository.entity.ProductEntity;
 import com.cosmocats.intergalacticmarket.repository.jpa.CategoryJpaRepository;
 import com.cosmocats.intergalacticmarket.repository.jpa.ProductJpaRepository;
 import jakarta.persistence.EntityManager;
@@ -16,6 +18,7 @@ import org.springframework.boot.liquibase.autoconfigure.LiquibaseAutoConfigurati
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,6 +32,7 @@ class JpaCategoryRepositoryIT extends AbstractPostgresIT {
 
     private static final UUID FOOD_ID = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final UUID TOYS_ID = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
+    private static final UUID PRODUCT_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID UNKNOWN_ID = UUID.fromString("00000000-0000-0000-0000-00000000dead");
 
     @Autowired
@@ -75,6 +79,22 @@ class JpaCategoryRepositoryIT extends AbstractPostgresIT {
     }
 
     @Test
+    void shouldUpdateCategory() {
+        categoryRepository.save(new Category(FOOD_ID, "Food"));
+        flushAndClear();
+
+        categoryRepository.update(FOOD_ID, new Category(null, "Cosmic Food"));
+        flushAndClear();
+
+        assertThat(categoryRepository.findById(FOOD_ID)).get().extracting(Category::getName).isEqualTo("Cosmic Food");
+    }
+
+    @Test
+    void shouldReturnEmptyWhenUpdatingUnknownCategory() {
+        assertThat(categoryRepository.update(UNKNOWN_ID, new Category(null, "Food"))).isEmpty();
+    }
+
+    @Test
     void shouldDeleteCategory() {
         categoryRepository.save(new Category(FOOD_ID, "Food"));
         flushAndClear();
@@ -104,6 +124,19 @@ class JpaCategoryRepositoryIT extends AbstractPostgresIT {
         assertThatThrownBy(() -> categoryJpaRepository.flush())
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("uq_category_name");
+    }
+
+    @Test
+    void shouldRejectDeletionOfCategoryWithProducts() {
+        CategoryEntity food = categoryJpaRepository.save(new CategoryEntity(FOOD_ID, "Food"));
+        productJpaRepository.save(new ProductEntity(PRODUCT_ID, "Star Food", new BigDecimal("10.00"), food));
+        flushAndClear();
+
+        categoryRepository.deleteById(FOOD_ID);
+
+        assertThatThrownBy(() -> categoryJpaRepository.flush())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("fk_product_category");
     }
 
     private void flushAndClear() {

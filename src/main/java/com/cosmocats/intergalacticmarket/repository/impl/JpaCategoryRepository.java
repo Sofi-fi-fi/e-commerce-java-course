@@ -43,6 +43,15 @@ public class JpaCategoryRepository implements CategoryRepository {
     }
 
     @Override
+    public Optional<Category> update(UUID id, Category category) {
+        return categoryJpaRepository.findByReference(id)
+                .map(categoryEntity -> {
+                    categoryEntity.setName(category.getName());
+                    return categoryEntityMapper.toCategory(categoryEntity);
+                });
+    }
+
+    @Override
     public void deleteById(UUID id) {
         categoryJpaRepository.findByReference(id).ifPresent(categoryJpaRepository::delete);
     }
