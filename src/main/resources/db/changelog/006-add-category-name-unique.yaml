@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-add-category-name-unique
+      author: sofi-fi-fi
+      changes:
+        - addUniqueConstraint:
+            constraintName: uq_category_name
+            tableName: category
+            columnNames: name
