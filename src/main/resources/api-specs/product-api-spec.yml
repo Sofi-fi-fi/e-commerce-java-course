@@ -232,6 +232,8 @@ paths:
                 $ref: '#/components/schemas/OrderResponseDto'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -310,7 +312,7 @@ components:
           schema:
             $ref: '#/components/schemas/ProblemDetail'
     Conflict:
-      description: Product with this name already exists in the category, or the deleted product has been ordered
+      description: Product with this name already exists in the category, or the product is used in orders or no longer exists
       content:
         application/problem+json:
           schema:

@@ -131,7 +131,7 @@ class OrderApiIT {
 
         mockMvc.perform(delete(PRODUCT_URL, PRODUCT_ID))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value("Product cannot be deleted because it has been ordered"));
+                .andExpect(jsonPath("$.detail").value("Product is used in orders or no longer exists"));
 
         assertThat(productJpaRepository.count()).isEqualTo(1);
     }

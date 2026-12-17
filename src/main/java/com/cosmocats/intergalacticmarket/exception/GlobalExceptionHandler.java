@@ -37,7 +37,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Map<String, String> CONFLICT_DETAILS = Map.of(
             "uq_product_category_name", "Product with this name already exists in the category",
-            "fk_order_item_product", "Product cannot be deleted because it has been ordered");
+            "fk_order_item_product", "Product is used in orders or no longer exists");
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(

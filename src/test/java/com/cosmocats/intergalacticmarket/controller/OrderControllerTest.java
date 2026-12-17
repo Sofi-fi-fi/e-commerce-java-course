@@ -8,6 +8,7 @@ import com.cosmocats.intergalacticmarket.model.OrderItem;
 import com.cosmocats.intergalacticmarket.model.OrderLine;
 import com.cosmocats.intergalacticmarket.model.OrderStatus;
 import com.cosmocats.intergalacticmarket.service.OrderService;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,10 +17,12 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -96,6 +99,18 @@ class OrderControllerTest {
         mockMvc.perform(post(ORDERS_URL).contentType(APPLICATION_JSON).content(orderJson("\"" + PRODUCT_ID + "\"", "2")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Ordered product not found"));
+    }
+
+    @Test
+    void shouldReturn409WhenProductIsDeletedWhileOrderIsCreated() throws Exception {
+        ConstraintViolationException violation =
+                new ConstraintViolationException("violation", new SQLException(), "fk_order_item_product");
+        when(orderService.createOrder(List.of(new OrderLine(PRODUCT_ID, 2))))
+                .thenThrow(new DataIntegrityViolationException("violation", violation));
+
+        mockMvc.perform(post(ORDERS_URL).contentType(APPLICATION_JSON).content(orderJson("\"" + PRODUCT_ID + "\"", "2")))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Product is used in orders or no longer exists"));
     }
 
     static Stream<Arguments> invalidOrderRequests() {
