@@ -9,7 +9,6 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class FeatureToggleService {
 
-    // requests read the toggles from different threads while enable() or disable() may change them
     private final Map<String, Boolean> toggles = new ConcurrentHashMap<>();
 
     public FeatureToggleService(FeatureToggleProperties featureToggleProperties) {
@@ -17,7 +16,6 @@ public class FeatureToggleService {
                 .forEach((featureName, settings) -> toggles.put(featureName, settings.enabled()));
     }
 
-    /** A feature that is missing in the configuration is disabled. */
     public boolean isEnabled(FeatureToggles feature) {
         return toggles.getOrDefault(feature.getFeatureName(), false);
     }

@@ -1,6 +1,5 @@
 package com.cosmocats.intergalacticmarket.featuretoggle;
 
-/** Every feature that can be switched on or off. The name is the key in the configuration: {@code feature.<name>.enabled}. */
 public enum FeatureToggles {
 
     COSMO_CATS("cosmoCats"),
