@@ -1,14 +1,14 @@
 package com.cosmocats.intergalacticmarket.repository;
 
 import com.cosmocats.intergalacticmarket.model.Product;
+import com.cosmocats.intergalacticmarket.model.ProductPage;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface ProductRepository {
 
-    List<Product> findAll();
+    ProductPage findPage(int page, int size);
 
     Optional<Product> findById(UUID id);
 

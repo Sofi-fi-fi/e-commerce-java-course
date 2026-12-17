@@ -5,6 +5,7 @@ import com.cosmocats.intergalacticmarket.model.Category;
 import com.cosmocats.intergalacticmarket.model.Product;
 import com.cosmocats.intergalacticmarket.repository.CategoryRepository;
 import com.cosmocats.intergalacticmarket.repository.ProductRepository;
+import com.cosmocats.intergalacticmarket.repository.jpa.ProductJpaRepository;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.http.Fault;
@@ -73,12 +74,15 @@ class DeliveryApiIT extends AbstractPostgresIT {
     private ProductRepository productRepository;
 
     @Autowired
+    private ProductJpaRepository productJpaRepository;
+
+    @Autowired
     private CategoryRepository categoryRepository;
 
     /** Every test works with its own product (15.99), independent of the seeded catalog and of other test classes. */
     @BeforeEach
     void prepareProduct() {
-        productRepository.findAll().forEach(product -> productRepository.deleteById(product.getId()));
+        productJpaRepository.deleteAllInBatch();
         Category food = categoryRepository.findById(FOOD_ID).orElseThrow();
         productRepository.save(new Product(PRODUCT_ID, "Cosmic Star Treats", new BigDecimal("15.99"), food));
     }

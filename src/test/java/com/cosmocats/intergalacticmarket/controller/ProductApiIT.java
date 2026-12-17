@@ -5,6 +5,10 @@ import com.cosmocats.intergalacticmarket.model.Category;
 import com.cosmocats.intergalacticmarket.model.Product;
 import com.cosmocats.intergalacticmarket.repository.CategoryRepository;
 import com.cosmocats.intergalacticmarket.repository.ProductRepository;
+import com.cosmocats.intergalacticmarket.repository.entity.CategoryEntity;
+import com.cosmocats.intergalacticmarket.repository.entity.ProductEntity;
+import com.cosmocats.intergalacticmarket.repository.jpa.CategoryJpaRepository;
+import com.cosmocats.intergalacticmarket.repository.jpa.ProductJpaRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -16,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -31,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@DisplayName("Product API: controller -> service -> in-memory repository")
+@DisplayName("Product API: controller -> service -> repository -> PostgreSQL")
 class ProductApiIT extends AbstractPostgresIT {
 
     private static final String PRODUCTS_URL = "/api/v1/products";
@@ -57,17 +62,20 @@ class ProductApiIT extends AbstractPostgresIT {
     @Autowired
     private CategoryRepository categoryRepository;
 
-    /**
-     * The in-memory repositories are singletons in the shared context, so the whole fixture is set up explicitly:
-     * every test starts from an empty product catalog and the same three categories.
-     */
+    @Autowired
+    private ProductJpaRepository productJpaRepository;
+
+    @Autowired
+    private CategoryJpaRepository categoryJpaRepository;
+
     @BeforeEach
     void resetCatalog() {
-        productRepository.findAll().forEach(product -> productRepository.deleteById(product.getId()));
-        categoryRepository.findAll().forEach(category -> categoryRepository.deleteById(category.getId()));
-        categoryRepository.save(new Category(FOOD_ID, "Food"));
-        categoryRepository.save(new Category(TOYS_ID, "Toys"));
-        categoryRepository.save(new Category(FURNITURE_ID, "Furniture"));
+        productJpaRepository.deleteAllInBatch();
+        categoryJpaRepository.deleteAllInBatch();
+        categoryJpaRepository.saveAll(List.of(
+                new CategoryEntity(FOOD_ID, "Food"),
+                new CategoryEntity(TOYS_ID, "Toys"),
+                new CategoryEntity(FURNITURE_ID, "Furniture")));
     }
 
     // ---------- create ----------
@@ -83,7 +91,7 @@ class ProductApiIT extends AbstractPostgresIT {
 
         UUID id = UUID.fromString(JsonPath.read(created.getResponse().getContentAsString(), "$.id"));
         assertThat(created.getResponse().getHeader("Location")).endsWith(PRODUCTS_URL + "/" + id);
-        assertThat(productRepository.findAll()).extracting(Product::getId).containsExactly(id);
+        assertThat(productJpaRepository.findAll()).extracting(ProductEntity::getReference).containsExactly(id);
     }
 
     @Test
@@ -93,7 +101,7 @@ class ProductApiIT extends AbstractPostgresIT {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Category not found"));
 
-        assertThat(productRepository.findAll()).isEmpty();
+        assertThat(productJpaRepository.count()).isZero();
     }
 
     // ---------- read ----------
@@ -180,7 +188,7 @@ class ProductApiIT extends AbstractPostgresIT {
                         .content(productJson("Star Food", "10.00", FOOD_ID)))
                 .andExpect(status().isNotFound());
 
-        assertThat(productRepository.findAll()).isEmpty();
+        assertThat(productJpaRepository.count()).isZero();
     }
 
     // ---------- delete ----------

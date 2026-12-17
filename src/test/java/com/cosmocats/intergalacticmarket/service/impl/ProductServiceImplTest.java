@@ -35,8 +35,6 @@ class ProductServiceImplTest {
 
     private static final Category FOOD = new Category(UUID.fromString("3f8c1a52-6b1e-4c7a-9d2e-5a4b7c8d9e01"), "Food");
     private static final UUID FIRST_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
-    private static final UUID SECOND_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
-    private static final UUID THIRD_ID = UUID.fromString("00000000-0000-0000-0000-000000000003");
     private static final UUID MISSING_CATEGORY_ID = UUID.fromString("00000000-0000-0000-0000-00000000dead");
 
     @Mock
@@ -51,53 +49,11 @@ class ProductServiceImplTest {
     // ---------- getAllProducts ----------
 
     @Test
-    void shouldReturnFirstPageSortedById() {
-        when(productRepository.findAll()).thenReturn(List.of(product(THIRD_ID), product(FIRST_ID), product(SECOND_ID)));
+    void shouldReturnPageFromRepository() {
+        ProductPage expectedPage = new ProductPage(List.of(product(FIRST_ID)), 3);
+        when(productRepository.findPage(1, 2)).thenReturn(expectedPage);
 
-        ProductPage page = productService.getAllProducts(0, 2);
-
-        assertThat(page.items()).extracting(Product::getId).containsExactly(FIRST_ID, SECOND_ID);
-        assertThat(page.totalElements()).isEqualTo(3);
-    }
-
-    @Test
-    void shouldReturnRemainingProductsOnLastPage() {
-        when(productRepository.findAll()).thenReturn(List.of(product(THIRD_ID), product(FIRST_ID), product(SECOND_ID)));
-
-        ProductPage page = productService.getAllProducts(1, 2);
-
-        assertThat(page.items()).extracting(Product::getId).containsExactly(THIRD_ID);
-        assertThat(page.totalElements()).isEqualTo(3);
-    }
-
-    @Test
-    void shouldReturnEmptyPageWhenPageIsOutOfRange() {
-        when(productRepository.findAll()).thenReturn(List.of(product(FIRST_ID), product(SECOND_ID)));
-
-        ProductPage page = productService.getAllProducts(5, 2);
-
-        assertThat(page.items()).isEmpty();
-        assertThat(page.totalElements()).isEqualTo(2);
-    }
-
-    @Test
-    void shouldNotOverflowOffsetForHugePageNumber() {
-        when(productRepository.findAll()).thenReturn(List.of(product(FIRST_ID)));
-
-        ProductPage page = productService.getAllProducts(Integer.MAX_VALUE, 100);
-
-        assertThat(page.items()).isEmpty();
-        assertThat(page.totalElements()).isEqualTo(1);
-    }
-
-    @Test
-    void shouldReturnEmptyPageWhenThereAreNoProducts() {
-        when(productRepository.findAll()).thenReturn(List.of());
-
-        ProductPage page = productService.getAllProducts(0, 10);
-
-        assertThat(page.items()).isEmpty();
-        assertThat(page.totalElements()).isZero();
+        assertThat(productService.getAllProducts(1, 2)).isSameAs(expectedPage);
     }
 
     // ---------- getProductById ----------
