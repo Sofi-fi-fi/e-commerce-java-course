@@ -63,6 +63,8 @@ paths:
                 $ref: '#/components/schemas/ProductResponseDto'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalServerError'
 
@@ -70,7 +72,7 @@ paths:
     get:
       tags: [Categories]
       operationId: getCategories
-      summary: Get all categories
+      summary: Get all categories sorted by name
       responses:
         '200':
           description: List of all categories
@@ -136,6 +138,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/ProductNotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '500':
           $ref: '#/components/responses/InternalServerError'
     delete:
@@ -206,6 +210,12 @@ components:
             $ref: '#/components/schemas/ProblemDetail'
     ProductNotFound:
       description: Product with the given id does not exist
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Conflict:
+      description: Product with this name already exists in the category
       content:
         application/problem+json:
           schema:

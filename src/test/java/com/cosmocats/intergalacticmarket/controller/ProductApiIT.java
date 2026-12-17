@@ -104,6 +104,18 @@ class ProductApiIT extends AbstractPostgresIT {
         assertThat(productJpaRepository.count()).isZero();
     }
 
+    @Test
+    void shouldReturn409WhenProductNameAlreadyExistsInCategory() throws Exception {
+        saveProduct(FIRST_PRODUCT_ID, "Cosmic Star Treats", "15.99", FOOD_ID);
+
+        mockMvc.perform(post(PRODUCTS_URL).contentType(APPLICATION_JSON)
+                        .content(productJson("Cosmic Star Treats", "20.00", FOOD_ID)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Product with this name already exists in the category"));
+
+        assertThat(productJpaRepository.count()).isEqualTo(1);
+    }
+
     // ---------- read ----------
 
     @Test

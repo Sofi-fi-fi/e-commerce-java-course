@@ -18,6 +18,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -314,6 +315,16 @@ class ProductControllerTest {
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.detail").value("Internal server error"))
                 .andExpect(content().string(not(containsString("1234"))));
+    }
+
+    @Test
+    void shouldReturn500OnUnknownDataIntegrityViolation() throws Exception {
+        when(productService.createProduct(any(Product.class), eq(FOOD_ID)))
+                .thenThrow(new DataIntegrityViolationException("internal details"));
+
+        mockMvc.perform(post(PRODUCTS_URL).contentType(APPLICATION_JSON).content(VALID_REQUEST))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.detail").value("Internal server error"));
     }
 
     // ---------- Helpers ----------
