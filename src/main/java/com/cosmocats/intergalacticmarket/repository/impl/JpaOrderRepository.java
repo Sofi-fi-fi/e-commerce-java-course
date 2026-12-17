@@ -1,5 +1,6 @@
 package com.cosmocats.intergalacticmarket.repository.impl;
 
+import com.cosmocats.intergalacticmarket.exception.OrderedProductNotFoundException;
 import com.cosmocats.intergalacticmarket.mapper.OrderEntityMapper;
 import com.cosmocats.intergalacticmarket.model.Order;
 import com.cosmocats.intergalacticmarket.model.OrderItem;
@@ -57,7 +58,7 @@ public class JpaOrderRepository implements OrderRepository {
 
         OrderEntity orderEntity = new OrderEntity(order.getId(), order.getStatus(), order.getCreatedAt());
         order.getItems().forEach(item -> orderEntity.addItem(
-                productsById.get(item.productId()), item.quantity(), item.priceAtPurchase()));
+                findProductEntity(productsById, item.productId()), item.quantity(), item.priceAtPurchase()));
         return orderEntityMapper.toOrder(orderJpaRepository.save(orderEntity));
     }
 
@@ -83,6 +84,11 @@ public class JpaOrderRepository implements OrderRepository {
         return orderJpaRepository.findPopularProducts(excludedStatus, Limit.of(limit)).stream()
                 .map(orderEntityMapper::toPopularProduct)
                 .toList();
+    }
+
+    private ProductEntity findProductEntity(Map<UUID, ProductEntity> productsById, UUID productId) {
+        return Optional.ofNullable(productsById.get(productId))
+                .orElseThrow(() -> new OrderedProductNotFoundException(productId));
     }
 
     private Optional<OrderEntity> findByNaturalId(UUID id) {
