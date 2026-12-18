@@ -6,6 +6,7 @@ import com.cosmocats.intergalacticmarket.repository.jpa.CosmoCatJpaRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.UUID;
 
@@ -15,18 +16,37 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("JpaCosmoCatRepository with PostgreSQL")
 class JpaCosmoCatRepositoryIT {
 
+    private static final UUID COMET_ID = UUID.fromString("00000000-0000-0000-0000-0000000000c1");
+    private static final UUID NEBULA_ID = UUID.fromString("00000000-0000-0000-0000-0000000000c2");
+    private static final UUID ORION_ID = UUID.fromString("00000000-0000-0000-0000-0000000000c3");
+
     @Autowired
     private JpaCosmoCatRepository cosmoCatRepository;
 
     @Autowired
     private CosmoCatJpaRepository cosmoCatJpaRepository;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     @Test
-    void shouldReturnCatsFromMigrationSortedByName() {
+    void shouldContainCatsAddedByMigration() {
+        assertThat(cosmoCatRepository.findAll())
+                .extracting(CosmoCat::name)
+                .containsExactlyInAnyOrder("Comet", "Nebula", "Orion");
+    }
+
+    @Test
+    void shouldReturnCatsSortedByName() {
+        cosmoCatJpaRepository.deleteAllInBatch();
+        insertCat(ORION_ID, "Orion", "SATURN");
+        insertCat(COMET_ID, "Comet", "JUPITER");
+        insertCat(NEBULA_ID, "Nebula", "MARS");
+
         assertThat(cosmoCatRepository.findAll()).containsExactly(
-                new CosmoCat(UUID.fromString("5b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c02"), "Comet", "JUPITER"),
-                new CosmoCat(UUID.fromString("5b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c01"), "Nebula", "MARS"),
-                new CosmoCat(UUID.fromString("5b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c03"), "Orion", "SATURN"));
+                new CosmoCat(COMET_ID, "Comet", "JUPITER"),
+                new CosmoCat(NEBULA_ID, "Nebula", "MARS"),
+                new CosmoCat(ORION_ID, "Orion", "SATURN"));
     }
 
     @Test
@@ -34,5 +54,12 @@ class JpaCosmoCatRepositoryIT {
         cosmoCatJpaRepository.deleteAllInBatch();
 
         assertThat(cosmoCatRepository.findAll()).isEmpty();
+    }
+
+    private void insertCat(UUID reference, String name, String homePlanet) {
+        jdbcTemplate.update("""
+                insert into cosmo_cat (id, reference, name, home_planet)
+                values (nextval('cosmo_cat_seq'), ?, ?, ?)
+                """, reference, name, homePlanet);
     }
 }
