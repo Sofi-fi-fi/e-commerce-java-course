@@ -65,6 +65,15 @@ class DatabaseConstraintsIT {
     }
 
     @Test
+    void shouldRejectSameCosmoCatNameTwice() {
+        insertCosmoCat("Twin Star");
+
+        assertThatThrownBy(() -> insertCosmoCat("Twin Star"))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("uq_cosmo_cat_name");
+    }
+
+    @Test
     void shouldHaveIndexesForSearchAndForeignKeys() {
         assertThat(jdbcTemplate.queryForList(
                 "select indexname from pg_indexes where schemaname = 'public'", String.class))
@@ -84,6 +93,13 @@ class DatabaseConstraintsIT {
                 insert into orders (id, reference, status, created_at)
                 values (nextval('orders_seq'), gen_random_uuid(), ?, now()) returning id
                 """, Long.class, status);
+    }
+
+    private void insertCosmoCat(String name) {
+        jdbcTemplate.update("""
+                insert into cosmo_cat (id, reference, name, home_planet)
+                values (nextval('cosmo_cat_seq'), gen_random_uuid(), ?, 'MARS')
+                """, name);
     }
 
     private void insertOrderItem(Long orderId, Long productId, int quantity) {

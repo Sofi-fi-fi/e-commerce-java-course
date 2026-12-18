@@ -1,0 +1,38 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-create-cosmo-cat
+      author: sofi-fi-fi
+      changes:
+        - createSequence:
+            sequenceName: cosmo_cat_seq
+            startValue: 1
+            incrementBy: 50
+        - createTable:
+            tableName: cosmo_cat
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: pk_cosmo_cat
+                    nullable: false
+              - column:
+                  name: reference
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_cosmo_cat_reference
+              - column:
+                  name: name
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_cosmo_cat_name
+              - column:
+                  name: home_planet
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
