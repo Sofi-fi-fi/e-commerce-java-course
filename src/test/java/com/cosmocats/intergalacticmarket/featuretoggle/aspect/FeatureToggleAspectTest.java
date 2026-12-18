@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
+import org.springframework.stereotype.Service;
 
 import java.util.Map;
 
@@ -27,9 +28,7 @@ class FeatureToggleAspectTest {
     @BeforeEach
     void createProxy() {
         target = new ToggledBean();
-        AspectJProxyFactory proxyFactory = new AspectJProxyFactory(target);
-        proxyFactory.addAspect(new FeatureToggleAspect(featureToggleService));
-        proxy = proxyFactory.getProxy();
+        proxy = proxyOf(target);
     }
 
     @Test
@@ -78,6 +77,74 @@ class FeatureToggleAspectTest {
         assertThatThrownBy(() -> proxy.failingCosmoCatsFeature())
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("method failed");
+    }
+
+    @Test
+    void shouldCheckToggleDeclaredOnInterfaceOfService() {
+        ToggledContract service = proxyOf(new ToggledService());
+
+        featureToggleService.disable(COSMO_CATS);
+        assertThatThrownBy(service::cosmoCatsFeature).isInstanceOf(FeatureNotAvailableException.class);
+
+        featureToggleService.enable(COSMO_CATS);
+        assertThat(service.cosmoCatsFeature()).isEqualTo("cosmo cats");
+    }
+
+    @Test
+    void shouldCallServiceMethodWithoutToggle() {
+        featureToggleService.disable(COSMO_CATS);
+        ToggledContract service = proxyOf(new ToggledService());
+
+        assertThat(service.methodWithoutToggle()).isEqualTo("always available");
+    }
+
+    @Test
+    void shouldNotSeeInterfaceAnnotationOfBeanThatIsNotService() {
+        featureToggleService.disable(COSMO_CATS);
+        ToggledContract component = proxyOf(new ToggledComponent());
+
+        assertThat(component.cosmoCatsFeature()).isEqualTo("cosmo cats");
+    }
+
+    private <T> T proxyOf(Object target) {
+        AspectJProxyFactory proxyFactory = new AspectJProxyFactory(target);
+        proxyFactory.addAspect(new FeatureToggleAspect(featureToggleService));
+        return proxyFactory.getProxy();
+    }
+
+    interface ToggledContract {
+
+        @FeatureToggle(COSMO_CATS)
+        String cosmoCatsFeature();
+
+        String methodWithoutToggle();
+    }
+
+    @Service
+    static class ToggledService implements ToggledContract {
+
+        @Override
+        public String cosmoCatsFeature() {
+            return "cosmo cats";
+        }
+
+        @Override
+        public String methodWithoutToggle() {
+            return "always available";
+        }
+    }
+
+    static class ToggledComponent implements ToggledContract {
+
+        @Override
+        public String cosmoCatsFeature() {
+            return "cosmo cats";
+        }
+
+        @Override
+        public String methodWithoutToggle() {
+            return "always available";
+        }
     }
 
     static class ToggledBean {
