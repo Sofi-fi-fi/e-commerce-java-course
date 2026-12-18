@@ -1,22 +1,25 @@
 package com.cosmocats.intergalacticmarket.service.impl;
 
 import com.cosmocats.intergalacticmarket.model.CosmoCat;
+import com.cosmocats.intergalacticmarket.repository.CosmoCatRepository;
 import com.cosmocats.intergalacticmarket.service.CosmoCatService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.UUID;
 
 @Service
 public class CosmoCatServiceImpl implements CosmoCatService {
 
-    private static final List<CosmoCat> COSMO_CATS = List.of(
-            new CosmoCat(UUID.fromString("5b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c01"), "Nebula", "MARS"),
-            new CosmoCat(UUID.fromString("5b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c02"), "Comet", "JUPITER"),
-            new CosmoCat(UUID.fromString("5b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c03"), "Orion", "SATURN"));
+    private final CosmoCatRepository cosmoCatRepository;
+
+    public CosmoCatServiceImpl(CosmoCatRepository cosmoCatRepository) {
+        this.cosmoCatRepository = cosmoCatRepository;
+    }
 
     @Override
+    @Transactional(readOnly = true)
     public List<CosmoCat> getCosmoCats() {
-        return COSMO_CATS;
+        return cosmoCatRepository.findAll();
     }
 }

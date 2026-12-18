@@ -1,0 +1,54 @@
+databaseChangeLog:
+  - changeSet:
+      id: 011-insert-cosmo-cats
+      author: sofi-fi-fi
+      changes:
+        - insert:
+            tableName: cosmo_cat
+            columns:
+              - column:
+                  name: id
+                  valueComputed: nextval('cosmo_cat_seq')
+              - column:
+                  name: reference
+                  value: 5b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c01
+              - column:
+                  name: name
+                  value: Nebula
+              - column:
+                  name: home_planet
+                  value: MARS
+        - insert:
+            tableName: cosmo_cat
+            columns:
+              - column:
+                  name: id
+                  valueComputed: nextval('cosmo_cat_seq')
+              - column:
+                  name: reference
+                  value: 5b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c02
+              - column:
+                  name: name
+                  value: Comet
+              - column:
+                  name: home_planet
+                  value: JUPITER
+        - insert:
+            tableName: cosmo_cat
+            columns:
+              - column:
+                  name: id
+                  valueComputed: nextval('cosmo_cat_seq')
+              - column:
+                  name: reference
+                  value: 5b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c03
+              - column:
+                  name: name
+                  value: Orion
+              - column:
+                  name: home_planet
+                  value: SATURN
+      rollback:
+        - delete:
+            tableName: cosmo_cat
+            where: reference IN ('5b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c01', '5b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c02', '5b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c03')

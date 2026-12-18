@@ -26,3 +26,9 @@ databaseChangeLog:
   - include:
       file: 009-add-orders-version.yaml
       relativeToChangelogFile: true
+  - include:
+      file: 010-create-cosmo-cat.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: 011-insert-cosmo-cats.yaml
+      relativeToChangelogFile: true
